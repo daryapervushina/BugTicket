@@ -1,0 +1,217 @@
+.date-input__control[readonly] {
+  cursor: pointer;
+}
+
+.modal--picker {
+  max-width: 400px;
+  border-radius: 16px;
+}
+
+.modal--picker .modal__header {
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.modal--picker .modal__close {
+  margin: -4px -8px 0 0;
+  border-radius: 6px;
+}
+
+.modal--picker .modal__actions {
+  margin-top: 38px;
+}
+
+.picker-chevron {
+  display: block;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.picker-chevron--left {
+  transform: rotate(90deg);
+}
+
+.picker-chevron--right {
+  transform: rotate(-90deg);
+}
+
+.picker-chevron--up {
+  transform: rotate(180deg);
+}
+
+.picker-calendar__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  margin-bottom: 14px;
+}
+
+.picker-calendar__month {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-15);
+  font-weight: 600;
+  line-height: normal;
+}
+
+.picker-calendar__arrow {
+  display: grid;
+  width: 24px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.picker-calendar__arrow:hover {
+  background-color: var(--background-subtle);
+}
+
+.picker-calendar__arrow .picker-chevron {
+  width: 19px;
+  height: 19px;
+}
+
+.picker-calendar__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: 13px;
+  color: var(--text-tertiary);
+  font-size: var(--font-size-12);
+  font-weight: 600;
+  line-height: normal;
+  text-align: center;
+}
+
+.picker-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  row-gap: 6px;
+}
+
+.picker-calendar__empty {
+  width: 40px;
+  height: 40px;
+}
+
+.picker-day {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-14);
+  font-weight: 400;
+  line-height: normal;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.picker-day:hover:not(:disabled):not(.is-selected) {
+  background-color: var(--background-subtle);
+}
+
+.picker-day:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.picker-day:disabled {
+  color: var(--state-disabled-text);
+  cursor: default;
+}
+
+.picker-day.is-today {
+  border-color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.picker-day.is-selected {
+  border-color: var(--brand-primary);
+  background-color: var(--brand-primary);
+  color: var(--text-on-accent);
+  font-weight: 600;
+}
+
+.picker-time .modal__header {
+  margin-bottom: 16px;
+}
+
+.picker-time__date {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-14);
+  font-weight: 400;
+  line-height: normal;
+}
+
+.picker-time__spinners {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 19px;
+}
+
+.picker-time__box {
+  display: flex;
+  width: 120px;
+  height: 110px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background-color: var(--background-subtle);
+}
+
+.picker-time__step {
+  display: grid;
+  width: 24px;
+  height: 23px;
+  margin: -9px 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.picker-time__value {
+  color: var(--text-primary);
+  font-size: var(--font-size-40, 40px);
+  font-weight: 700;
+  line-height: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.picker-time__colon {
+  margin: 0 26px 0 10px;
+  transform: translateY(-3px);
+  color: var(--text-primary);
+  font-size: var(--font-size-40, 40px);
+  font-weight: 700;
+  line-height: normal;
+}
+
+.picker-time__summary {
+  margin: 16px 0 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  line-height: normal;
+}
+
+.picker-time .modal__actions {
+  margin-top: 19px;
+}

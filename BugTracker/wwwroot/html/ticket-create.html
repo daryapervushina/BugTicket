@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="../css/base.css" />
     <link rel="stylesheet" href="../css/components.css" />
     <link rel="stylesheet" href="../css/ticket-create.css" />
+    <link rel="stylesheet" href="../css/deadline-picker.css" />
   </head>
   <body>
     <div class="app-layout">
@@ -229,7 +230,7 @@
                   </div>
                 </div>
 
-                <div class="input-field ticket-params__field--priority">
+                <div class="input-field">
                   <span class="input-field__label">Приоритет</span>
                   <div class="custom-select" id="priority-select">
                     <button
@@ -269,6 +270,7 @@
                       name="deadline"
                       placeholder="ДД.ММ.ГГГГ ЧЧ:ММ"
                       autocomplete="off"
+                      readonly
                     />
                     <span class="date-input__icon" aria-hidden="true"></span>
                   </div>
@@ -280,6 +282,192 @@
       </main>
     </div>
 
+    <div class="modal-overlay" id="deadline-date-overlay">
+      <div
+        class="modal modal--picker"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deadline-date-title"
+      >
+        <div class="modal__header">
+          <h1 class="modal__title" id="deadline-date-title">Дедлайн: дата</h1>
+          <button
+            type="button"
+            class="modal__close"
+            aria-label="Закрыть"
+            data-close-deadline
+          >
+            <img src="../assets/icons/close.svg" alt="" />
+          </button>
+        </div>
+
+        <div class="picker-calendar__nav">
+          <button
+            type="button"
+            class="picker-calendar__arrow"
+            id="calendar-prev"
+            aria-label="Предыдущий месяц"
+          >
+            <img
+              class="picker-chevron picker-chevron--left"
+              src="../assets/icons/down.svg"
+              alt=""
+            />
+          </button>
+          <p class="picker-calendar__month" id="calendar-month"></p>
+          <button
+            type="button"
+            class="picker-calendar__arrow"
+            id="calendar-next"
+            aria-label="Следующий месяц"
+          >
+            <img
+              class="picker-chevron picker-chevron--right"
+              src="../assets/icons/down.svg"
+              alt=""
+            />
+          </button>
+        </div>
+
+        <div class="picker-calendar__weekdays">
+          <span>Пн</span>
+          <span>Вт</span>
+          <span>Ср</span>
+          <span>Чт</span>
+          <span>Пт</span>
+          <span>Сб</span>
+          <span>Вс</span>
+        </div>
+
+        <div class="picker-calendar__grid" id="calendar-grid"></div>
+
+        <div class="modal__actions">
+          <button
+            type="button"
+            class="button button--secondary"
+            data-close-deadline
+          >
+            Отмена
+          </button>
+          <button
+            type="button"
+            class="button button--primary"
+            id="deadline-date-ok"
+            disabled
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="deadline-time-overlay">
+      <div
+        class="modal modal--picker picker-time"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deadline-time-title"
+      >
+        <div class="modal__header">
+          <h1 class="modal__title" id="deadline-time-title">Дедлайн: время</h1>
+          <button
+            type="button"
+            class="modal__close"
+            aria-label="Закрыть"
+            data-close-deadline
+          >
+            <img src="../assets/icons/close.svg" alt="" />
+          </button>
+        </div>
+
+        <p class="picker-time__date" id="time-date"></p>
+
+        <div class="picker-time__spinners">
+          <div class="picker-time__box">
+            <button
+              type="button"
+              class="picker-time__step"
+              data-unit="hours"
+              data-delta="1"
+              aria-label="Часы больше"
+            >
+              <img
+                class="picker-chevron picker-chevron--up"
+                src="../assets/icons/down.svg"
+                alt=""
+              />
+            </button>
+            <span class="picker-time__value" id="time-hours">18</span>
+            <button
+              type="button"
+              class="picker-time__step"
+              data-unit="hours"
+              data-delta="-1"
+              aria-label="Часы меньше"
+            >
+              <img
+                class="picker-chevron"
+                src="../assets/icons/down.svg"
+                alt=""
+              />
+            </button>
+          </div>
+
+          <span class="picker-time__colon">:</span>
+
+          <div class="picker-time__box">
+            <button
+              type="button"
+              class="picker-time__step"
+              data-unit="minutes"
+              data-delta="1"
+              aria-label="Минуты больше"
+            >
+              <img
+                class="picker-chevron picker-chevron--up"
+                src="../assets/icons/down.svg"
+                alt=""
+              />
+            </button>
+            <span class="picker-time__value" id="time-minutes">00</span>
+            <button
+              type="button"
+              class="picker-time__step"
+              data-unit="minutes"
+              data-delta="-1"
+              aria-label="Минуты меньше"
+            >
+              <img
+                class="picker-chevron"
+                src="../assets/icons/down.svg"
+                alt=""
+              />
+            </button>
+          </div>
+        </div>
+
+        <p class="picker-time__summary" id="time-summary"></p>
+
+        <div class="modal__actions">
+          <button
+            type="button"
+            class="button button--secondary"
+            data-close-deadline
+          >
+            Отмена
+          </button>
+          <button
+            type="button"
+            class="button button--primary"
+            id="deadline-time-ok"
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script src="../js/ticket-create.js"></script>
+    <script src="../js/deadline-picker.js"></script>
   </body>
 </html>
