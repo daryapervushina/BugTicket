@@ -7,5 +7,6 @@ namespace BugTracker.Services
         Task ValidateAsync(IReadOnlyCollection<IFormFile> files);
         Task<StoredAttachment> SaveAsync(IFormFile file, CancellationToken cancellationToken = default);
         void Delete(IEnumerable<string> storedNames);
+        Stream OpenRead(string storedName);
     }
 }

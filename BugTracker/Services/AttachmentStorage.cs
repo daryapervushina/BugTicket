@@ -18,7 +18,6 @@ namespace BugTracker.Services
         private static ReadOnlySpan<byte> JpegSignature => new byte[] { 0xFF, 0xD8, 0xFF };
 
         private const int HeaderSize = 8192;
-        private const int MaxDisplayNameLength = 255;
 
         private readonly AttachmentOptions _options;
         private readonly string _root; 
@@ -99,7 +98,18 @@ namespace BugTracker.Services
       
             return new StoredAttachment(storedName, name, AllowedTypes[extension], file.Length);
         }
-
+        public Stream OpenRead(string storedName)
+        {
+            var path = Path.Combine(_root, storedName);
+            try
+            {
+                return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+            {
+                throw new NotFoundException("Attachment file is missing.");
+            }
+        }
         public void Delete(IEnumerable<string> storedNames)
         {
             foreach (var storedName in storedNames)

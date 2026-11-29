@@ -30,11 +30,9 @@ namespace BugTracker.Services
                 .SingleOrDefaultAsync(project => project.Id == projectId)
                 ?? throw new NotFoundException("Project not found.");
 
-            var canRead = project.PublishedAt == null
-                ? role == Role.Developer && project.AuthorId == userId
-                : role == Role.Tester || (role == Role.Developer
-                    && (project.AuthorId == userId || project.Members.Any(member => member.UserId == userId)));
-
+            var canRead = ProjectAccess.CanRead(
+                project.AuthorId, project.PublishedAt,
+                project.Members.Any(member => member.UserId == userId), userId, role);
             if (!canRead)
             {
                 throw new ForbiddenException("You do not have access to this project.");
@@ -285,7 +283,33 @@ namespace BugTracker.Services
 
             return ToResponse(project);
         }
+        public async Task<List<ProjectDeveloperResponse>> GetDevelopersAsync(int projectId, int userId, Role role)
+        {
+            var project = await _db.Projects.AsNoTracking()
+                .Where(project => project.Id == projectId)
+                .Select(project => new
+                {
+                    project.AuthorId,
+                    project.PublishedAt,
+                    IsMember = project.Members.Any(member => member.UserId == userId)
+                })
+                .SingleOrDefaultAsync()
+                ?? throw new NotFoundException("Project not found.");
 
+            if (!ProjectAccess.CanRead(project.AuthorId, project.PublishedAt, project.IsMember, userId, role))
+            {
+                throw new ForbiddenException("You do not have access to this project.");
+            }
+
+            return await _db.ProjectMembers.AsNoTracking()
+                .Where(member => member.ProjectId == projectId
+                    && member.User.Roles.Any(assigned => assigned.Role == Role.Developer && !assigned.IsBlocked))
+                .OrderBy(member => member.User.LastName)
+                .ThenBy(member => member.User.FirstName)
+                .Select(member => new ProjectDeveloperResponse(
+                    member.User.Id, member.User.FirstName, member.User.LastName))
+                .ToListAsync();
+        }
         private Task<Project?> FindCreatedProjectAsync(int authorId, Guid idempotencyKey)
         {
             return _db.Projects.AsNoTracking().Include(project => project.Members)

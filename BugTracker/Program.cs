@@ -4,6 +4,7 @@ using BugTracker.Data;
 using BugTracker.Services;
 using BugTracker.Options;
 using Microsoft.EntityFrameworkCore;
+using BugTracker.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,9 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProjectsService, ProjectsService>();
 builder.Services.AddScoped<ITicketsService, TicketsService>();
 builder.Services.AddScoped<IDbSeeder, DbSeeder>();
+builder.Services.AddScoped<INotificationsService, NotificationsService>();
+builder.Services.AddSingleton<INotificationPublisher, SignalRNotificationPublisher>();
+builder.Services.AddSignalR();
 builder.Services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddSingleton<IAttachmentStorage, AttachmentStorage>();
 
@@ -39,11 +43,16 @@ await using (var scope = app.Services.CreateAsyncScope())
 }
 
 app.UseExceptionHandler();
+app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<NotificationsHub>("/hubs/notifications", options =>
+{
+    options.CloseOnAuthenticationExpiration = true;
+});
 
 app.Run();
 

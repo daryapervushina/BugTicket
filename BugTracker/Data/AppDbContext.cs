@@ -14,6 +14,7 @@ namespace BugTracker.Data
         public DbSet<User> Users => Set<User>();
         public DbSet<UserRole> UserRoles => Set<UserRole>();
         public DbSet<Project> Projects => Set<Project>();
+        public DbSet<Notification> Notifications => Set<Notification>();
         public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
         public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)

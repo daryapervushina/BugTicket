@@ -70,5 +70,13 @@ namespace BugTracker.Controllers
             var response = await _service.CreateAsync(userId, idempotencyKey!.Value, request);
             return StatusCode(StatusCodes.Status201Created, response);
         }
+        [Authorize(Roles = "Developer,Tester")]
+        [HttpGet("{id:int}/developers")]
+        public async Task<ActionResult<List<ProjectDeveloperResponse>>> GetDevelopers(int id)
+        {
+            var userId = int.Parse(User.FindFirst("sub")!.Value);
+            var role = Enum.Parse<Role>(User.FindFirst("role")!.Value);
+            return Ok(await _service.GetDevelopersAsync(id, userId, role));
+        }
     }
 }

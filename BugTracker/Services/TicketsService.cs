@@ -4,6 +4,8 @@ using BugTracker.DTOs.Tickets;
 using BugTracker.Models;
 using BugTracker.Models.Enums;
 using Microsoft.EntityFrameworkCore;
+using BugTracker.Models;
+using BugTracker.Models.Enums;
 
 namespace BugTracker.Services
 {
@@ -11,13 +13,14 @@ namespace BugTracker.Services
     {
         private readonly AppDbContext _db;
         private readonly IAttachmentStorage _storage;
+        private readonly INotificationPublisher _publisher;
 
-        public TicketsService(AppDbContext db, IAttachmentStorage storage)
+        public TicketsService(AppDbContext db, IAttachmentStorage storage, INotificationPublisher publisher)
         {
             _db = db;
             _storage = storage;
+            _publisher = publisher;
         }
-
         public async Task<List<TicketListItemResponse>> GetProjectTicketsAsync(int projectId)
         {
             return await _db.Tickets.AsNoTracking()
@@ -43,7 +46,7 @@ namespace BugTracker.Services
         {
             var project = await _db.Projects.AsNoTracking()
                 .Where(project => project.Id == projectId)
-                .Select(project => new { project.PublishedAt })
+                .Select(project => new { project.Name, project.PublishedAt })
                 .SingleOrDefaultAsync()
                 ?? throw new NotFoundException("Project not found.");
 
@@ -88,6 +91,32 @@ namespace BugTracker.Services
                 CreatedAt = now
             };
 
+            ticket.History.Add(new TicketHistory
+            {
+                ActorId = userId,
+                Type = TicketHistoryType.Created,
+                CreatedAt = now
+            });
+
+            var recipientIds = await _db.ProjectMembers.AsNoTracking()
+                .Where(member => member.ProjectId == projectId
+                    && member.UserId != userId
+                    && member.User.Roles.Any(role => role.Role == Role.Developer && !role.IsBlocked))
+                .Select(member => member.UserId)
+                .ToListAsync();
+
+            var notifications = recipientIds.Select(recipientId => new Notification
+            {
+                UserId = recipientId,
+                Role = Role.Developer,
+                Type = NotificationType.TicketCreated,
+                ProjectId = projectId,
+                ProjectName = project.Name,
+                Ticket = ticket,
+                TicketTitle = ticket.Title,
+                CreatedAt = now
+            }).ToList();
+
             var storedNames = new List<string>();
             try
             {
@@ -106,6 +135,7 @@ namespace BugTracker.Services
                 }
 
                 _db.Tickets.Add(ticket);
+                _db.Notifications.AddRange(notifications);
                 await _db.SaveChangesAsync();
             }
             catch
@@ -113,6 +143,8 @@ namespace BugTracker.Services
                 _storage.Delete(storedNames);
                 throw;
             }
+
+            await _publisher.PublishAsync(notifications);
 
             return new TicketListItemResponse
             {
@@ -124,6 +156,31 @@ namespace BugTracker.Services
                 Assignee = assignee,
                 Deadline = ticket.Deadline
             };
+        }
+        public async Task<AttachmentFile> GetAttachmentAsync(
+    int ticketId, int attachmentId, int userId, Role role)
+        {
+            var attachment = await _db.TicketAttachments.AsNoTracking()
+                .Where(attachment => attachment.Id == attachmentId && attachment.TicketId == ticketId)
+                .Select(attachment => new
+                {
+                    attachment.FileName,
+                    attachment.StoredName,
+                    attachment.ContentType,
+                    attachment.Ticket.Project.AuthorId,
+                    attachment.Ticket.Project.PublishedAt,
+                    IsMember = attachment.Ticket.Project.Members.Any(member => member.UserId == userId)
+                })
+                .SingleOrDefaultAsync()
+                ?? throw new NotFoundException("Attachment not found.");
+
+            if (!ProjectAccess.CanRead(attachment.AuthorId, attachment.PublishedAt, attachment.IsMember, userId, role))
+            {
+                throw new ForbiddenException("You do not have access to this project.");
+            }
+
+            return new AttachmentFile(
+                _storage.OpenRead(attachment.StoredName), attachment.FileName, attachment.ContentType);
         }
     }
 }
