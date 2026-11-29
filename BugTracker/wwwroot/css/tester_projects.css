@@ -1,0 +1,70 @@
+.tester-projects-header {
+  align-items: flex-start;
+}
+
+.tester-project-search {
+  position: relative;
+  width: 250px;
+  flex-shrink: 0;
+}
+
+.tester-project-search .search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.tester-project-search .filter-control {
+  width: 100%;
+  padding-left: 36px;
+}
+
+.tester-projects-grid {
+  max-width: none;
+}
+
+.tester-projects-grid[hidden],
+.notification-button[hidden] {
+  display: none;
+}
+
+.tester-projects-message:empty {
+  display: none;
+}
+
+.tester-projects-message:not(:empty) {
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.tester-projects-grid .project-card {
+  min-width: 0;
+}
+
+.tester-projects-grid .project-card__repository {
+  display: block;
+}
+
+.tester-projects-grid .project-card__footer {
+  align-items: flex-end;
+}
+
+.tester-projects-grid .project-card .chip {
+  text-align: center;
+  white-space: normal;
+}
+
+@media (max-width: 720px) {
+  .tester-projects-header {
+    align-items: stretch;
+  }
+
+  .tester-project-search {
+    width: 100%;
+  }
+}

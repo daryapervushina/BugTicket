@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Список проектов — BugTracker</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/variables.css" />
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/components.css" />
+    <link rel="stylesheet" href="../css/dev_projects.css" />
+    <link rel="stylesheet" href="../css/tester_projects.css" />
+  </head>
+
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar">
+        <a class="brand" href="tester_projects.html">
+          <span class="brand__logo">B</span>
+          <span>BugTracker</span>
+        </a>
+
+        <nav class="sidebar__nav">
+          <p class="sidebar__caption">Меню</p>
+
+          <a
+            class="nav-item nav-item--active"
+            href="tester_projects.html"
+          >
+            <img src="../assets/icons/folder.svg" alt="" />
+            <span>Список проектов</span>
+          </a>
+        </nav>
+
+        <div class="sidebar__profile">
+          <div class="avatar">?</div>
+
+          <div class="profile-info">
+            <strong id="profile-name">Пользователь</strong>
+            <span class="profile-role">Роль: Тестировщик</span>
+          </div>
+
+          <div class="profile-actions">
+            <button
+              class="logout-button"
+              id="logout-button"
+              type="button"
+            >
+              <img src="../assets/icons/log-out.svg" alt="" />
+              <span>Выйти</span>
+            </button>
+
+            <a class="change-role" id="change-role" href="#">
+              Сменить роль
+            </a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="content-area">
+        <header class="topbar">
+          <span>Список проектов</span>
+
+          <button
+            class="notification-button"
+            type="button"
+            aria-label="Уведомления"
+          >
+            <img src="../assets/icons/bell.svg" alt="" />
+          </button>
+        </header>
+
+        <main class="projects-page tester-projects-page">
+          <div class="page-header tester-projects-header">
+            <div>
+              <h1>Список проектов</h1>
+              <p>Все опубликованные проекты</p>
+            </div>
+
+            <div class="tester-project-search">
+              <img
+                src="../assets/icons/loupe.svg"
+                alt=""
+                class="search-icon"
+              />
+
+              <input
+                class="filter-control"
+                id="project-search"
+                type="search"
+                placeholder="Поиск проекта"
+                aria-label="Поиск проекта"
+              />
+            </div>
+          </div>
+
+          <p
+            id="projects-message"
+            class="tester-projects-message"
+            role="status"
+            aria-live="polite"
+          ></p>
+
+          <section
+            class="projects-grid tester-projects-grid"
+            id="projects-list"
+            aria-label="Список проектов"
+          ></section>
+
+          <section
+            class="empty-state"
+            id="empty-state"
+            hidden
+          >
+            <div class="empty-state__icon">
+              <img src="../assets/icons/folder.svg" alt="" />
+            </div>
+
+            <h2 id="empty-title">Пока нет опубликованных проектов</h2>
+            <p id="empty-description">
+              Когда проект опубликуют, он появится здесь.
+            </p>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script src="../js/tester_projects.js"></script>
+  </body>
+</html>
