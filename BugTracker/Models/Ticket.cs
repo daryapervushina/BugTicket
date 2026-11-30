@@ -21,6 +21,7 @@ namespace BugTracker.Models
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset? ClosedAt { get; set; }
         public string? Release { get; set; }
+        public List<string> Links { get; set; } = new List<string>();
         public ICollection<TicketAttachment> Attachments { get; set; } = new List<TicketAttachment>();
         public ICollection<TicketHistory> History { get; set; } = new List<TicketHistory>();
     }
