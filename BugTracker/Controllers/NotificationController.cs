@@ -19,9 +19,9 @@ namespace BugTracker.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<NotificationListResponse>> Get()
+        public async Task<ActionResult<NotificationListResponse>> Get([FromQuery] NotificationPageRequest request)
         {
-            return Ok(await _service.GetAsync(UserId, Role));
+            return Ok(await _service.GetAsync(UserId, Role, request));
         }
 
         [HttpPost("{id:int}/read")]

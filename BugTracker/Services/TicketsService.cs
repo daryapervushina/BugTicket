@@ -1,4 +1,3 @@
-using System.Text.Json;
 using BugTracker.Common.Exceptions;
 using BugTracker.Data;
 using BugTracker.DTOs.Tickets;
@@ -343,6 +342,86 @@ namespace BugTracker.Services
             await _publisher.PublishAsync(notifications);
         }
 
+        public async Task UpdateFixAsync(int ticketId, int userId, UpdateTicketFixRequest request)
+        {
+            var projectId = await _db.Tickets.AsNoTracking()
+                .Where(ticket => ticket.Id == ticketId)
+                .Select(ticket => (int?)ticket.ProjectId)
+                .SingleOrDefaultAsync()
+                ?? throw new NotFoundException("Ticket not found.");
+
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+
+            var projects = await _db.Projects
+                .FromSqlInterpolated($@"SELECT * FROM ""Projects"" WHERE ""Id"" = {projectId} FOR UPDATE")
+                .AsNoTracking()
+                .ToListAsync();
+            var project = projects.SingleOrDefault()
+                ?? throw new NotFoundException("Project not found.");
+
+            if (project.PublishedAt == null
+                || !await _db.ProjectMembers.AnyAsync(member => member.ProjectId == projectId
+                    && member.UserId == userId
+                    && member.User.Roles.Any(role => role.Role == Role.Developer)))
+            {
+                throw new ForbiddenException("You must be a developer of this published project.");
+            }
+
+            var tickets = await _db.Tickets
+                .FromSqlInterpolated($@"SELECT * FROM ""Tickets"" WHERE ""Id"" = {ticketId} FOR UPDATE")
+                .ToListAsync();
+            var ticket = tickets.SingleOrDefault()
+                ?? throw new NotFoundException("Ticket not found.");
+
+            if (ticket.AssigneeId != userId)
+            {
+                throw new ForbiddenException("Only the assignee can update the fix.");
+            }
+            if (ticket.ClosedAt != null || ticket.ReviewStatus == ReviewStatus.Fixed)
+            {
+                throw new ConflictException("Closed tickets cannot be changed.");
+            }
+            if (ticket.BugStatus == BugStatus.NotFixed)
+            {
+                throw new ConflictException("Take the ticket into work before updating the fix.");
+            }
+
+            var release = string.IsNullOrWhiteSpace(request.Release) ? null : request.Release.Trim();
+            var links = request.Links.Select(link => link.Trim()).Distinct().ToList();
+            var changes = new List<string>();
+            var statusChanged = ticket.BugStatus != request.BugStatus;
+
+            if (statusChanged)
+            {
+                changes.Add($"Bug status: {ticket.BugStatus} -> {request.BugStatus}.");
+                ticket.BugStatus = request.BugStatus;
+            }
+            if (ticket.Release != release)
+            {
+                changes.Add($"Release: {ticket.Release ?? "none"} -> {release ?? "none"}.");
+                ticket.Release = release;
+            }
+            if (!ticket.Links.SequenceEqual(links))
+            {
+                changes.Add($"Links: [{string.Join(", ", ticket.Links)}] -> [{string.Join(", ", links)}].");
+                ticket.Links = links;
+            }
+
+            if (changes.Count > 0)
+            {
+                ticket.History.Add(new TicketHistory
+                {
+                    ActorId = userId,
+                    Type = statusChanged ? TicketHistoryType.StatusChanged : TicketHistoryType.Updated,
+                    Details = string.Join("\n", changes),
+                    CreatedAt = DateTimeOffset.UtcNow
+                });
+                await _db.SaveChangesAsync();
+            }
+
+            await transaction.CommitAsync();
+        }
+
         public Task ConfirmAsync(int ticketId, int userId)
         {
             return ReviewAsync(ticketId, userId, null);
@@ -527,30 +606,26 @@ namespace BugTracker.Services
             }
 
             var description = request.Description.Trim();
-            var changes = new Dictionary<string, object>();
+            var changes = new List<string>();
 
             if (ticket.Description != description)
             {
-                changes.Add("description", new { OldValue = ticket.Description, NewValue = description });
+                changes.Add($"Description: {ticket.Description} -> {description}.");
                 ticket.Description = description;
             }
             if (ticket.Priority != request.Priority)
             {
-                changes.Add("priority", new
-                {
-                    OldValue = ticket.Priority?.ToString(),
-                    NewValue = request.Priority?.ToString()
-                });
+                changes.Add($"Priority: {ticket.Priority?.ToString() ?? "none"} -> {request.Priority?.ToString() ?? "none"}.");
                 ticket.Priority = request.Priority;
             }
             if (ticket.Deadline != deadline)
             {
-                changes.Add("deadline", new { OldValue = ticket.Deadline, NewValue = deadline });
+                changes.Add($"Deadline: {ticket.Deadline?.ToString("O") ?? "none"} -> {deadline?.ToString("O") ?? "none"}.");
                 ticket.Deadline = deadline;
             }
             if (ticket.AssigneeId != request.AssigneeId)
             {
-                changes.Add("assigneeId", new { OldValue = ticket.AssigneeId, NewValue = request.AssigneeId });
+                changes.Add($"Assignee ID: {ticket.AssigneeId?.ToString() ?? "none"} -> {request.AssigneeId?.ToString() ?? "none"}.");
                 ticket.AssigneeId = request.AssigneeId;
             }
 
@@ -560,7 +635,7 @@ namespace BugTracker.Services
                 {
                     ActorId = userId,
                     Type = TicketHistoryType.Updated,
-                    Details = JsonSerializer.Serialize(changes),
+                    Details = string.Join("\n", changes),
                     CreatedAt = now
                 });
                 await _db.SaveChangesAsync();
@@ -568,6 +643,193 @@ namespace BugTracker.Services
 
             await transaction.CommitAsync();
         }
+        public async Task<TicketPageResponse> GetFilteredAsync(
+            int projectId, int userId, Role role, TicketFilterRequest request)
+        {
+            var project = await _db.Projects.AsNoTracking()
+                .Where(project => project.Id == projectId)
+                .Select(project => new
+                {
+                    project.AuthorId,
+                    project.PublishedAt,
+                    IsMember = project.Members.Any(member => member.UserId == userId)
+                }).SingleOrDefaultAsync()
+                ?? throw new NotFoundException("Project not found.");
+
+            if (!ProjectAccess.CanRead(project.AuthorId, project.PublishedAt, project.IsMember, userId, role))
+            {
+                throw new ForbiddenException("You do not have access to this project.");
+            }
+            if (request.OnlyMine && role != Role.Developer)
+            {
+                throw new ValidationException("OnlyMine is available to developers only.");
+            }
+
+            var response = new TicketPageResponse { Page = request.Page, PageSize = request.PageSize };
+            if (project.PublishedAt == null)
+            {
+                return response;
+            }
+
+            var query = _db.Tickets.AsNoTracking().Where(ticket => ticket.ProjectId == projectId);
+            if (request.BugStatus is { } bugStatus)
+            {
+                query = query.Where(ticket => ticket.BugStatus == bugStatus);
+            }
+            if (request.ReviewStatus is { } reviewStatus)
+            {
+                query = query.Where(ticket => ticket.ReviewStatus == reviewStatus);
+            }
+            if (request.Priority is { } priority)
+            {
+                query = query.Where(ticket => ticket.Priority == priority);
+            }
+            if (request.OnlyMine)
+            {
+                query = query.Where(ticket => ticket.AssigneeId == userId);
+            }
+
+            response.TotalCount = await query.CountAsync();
+            response.Items = await query.OrderByDescending(ticket => ticket.CreatedAt)
+                .ThenByDescending(ticket => ticket.Id)
+                .Skip((request.Page - 1) * request.PageSize)
+                .Take(request.PageSize)
+                .Select(ticket => new TicketListItemResponse
+                {
+                    Id = ticket.Id,
+                    Title = ticket.Title,
+                    BugStatus = ticket.BugStatus,
+                    ReviewStatus = ticket.ReviewStatus,
+                    Priority = ticket.Priority,
+                    Assignee = ticket.Assignee == null ? null : new TicketAssigneeResponse(
+                        ticket.Assignee.Id, ticket.Assignee.FirstName, ticket.Assignee.LastName),
+                    Deadline = ticket.Deadline
+                }).ToListAsync();
+            return response;
+        }
+
+        public async Task<List<TicketAttachmentResponse>> AddAttachmentsAsync(
+            int ticketId, int userId, AddTicketAttachmentsRequest request)
+        {
+            var storedNames = new List<string>();
+            var attachments = new List<TicketAttachment>();
+
+            try
+            {
+                await using var transaction = await _db.Database.BeginTransactionAsync();
+                var ticket = await LockTicketForAttachmentsAsync(ticketId);
+                var existingCount = await _db.TicketAttachments.CountAsync(attachment => attachment.TicketId == ticketId);
+                await _storage.ValidateAsync(request.Files, existingCount);
+                var now = DateTimeOffset.UtcNow;
+
+                foreach (var file in request.Files)
+                {
+                    var stored = await _storage.SaveAsync(file);
+                    storedNames.Add(stored.StoredName);
+                    var attachment = new TicketAttachment
+                    {
+                        TicketId = ticketId,
+                        FileName = stored.FileName,
+                        StoredName = stored.StoredName,
+                        ContentType = stored.ContentType,
+                        Size = stored.Size,
+                        UploadedAt = now
+                    };
+                    attachments.Add(attachment);
+                    _db.TicketAttachments.Add(attachment);
+                }
+
+                ticket.History.Add(new TicketHistory
+                {
+                    ActorId = userId,
+                    Type = TicketHistoryType.Updated,
+                    Details = $"Attachments added: {string.Join(", ", attachments.Select(attachment => attachment.FileName))}.",
+                    CreatedAt = now
+                });
+                await _db.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                _storage.Delete(storedNames);
+                throw;
+            }
+
+            return attachments.Select(attachment => new TicketAttachmentResponse
+            {
+                Id = attachment.Id,
+                FileName = attachment.FileName,
+                ContentType = attachment.ContentType,
+                Size = attachment.Size,
+                UploadedAt = attachment.UploadedAt,
+                Url = $"/api/tickets/{ticketId}/attachments/{attachment.Id}"
+            }).ToList();
+        }
+
+        public async Task DeleteAttachmentAsync(int ticketId, int attachmentId, int userId)
+        {
+            string storedName;
+            await using (var transaction = await _db.Database.BeginTransactionAsync())
+            {
+                var ticket = await LockTicketForAttachmentsAsync(ticketId);
+                var attachment = await _db.TicketAttachments
+                    .SingleOrDefaultAsync(attachment => attachment.Id == attachmentId && attachment.TicketId == ticketId)
+                    ?? throw new NotFoundException("Attachment not found.");
+
+                var count = await _db.TicketAttachments.CountAsync(attachment => attachment.TicketId == ticketId);
+                if (count <= 1)
+                {
+                    throw new ConflictException("The last attachment cannot be deleted.");
+                }
+
+                storedName = attachment.StoredName;
+                _db.TicketAttachments.Remove(attachment);
+                ticket.History.Add(new TicketHistory
+                {
+                    ActorId = userId,
+                    Type = TicketHistoryType.Updated,
+                    Details = $"Attachment deleted: {attachment.FileName} (ID: {attachment.Id}).",
+                    CreatedAt = DateTimeOffset.UtcNow
+                });
+
+                await _db.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+
+            _storage.Delete(new[] { storedName });
+        }
+
+        private async Task<Ticket> LockTicketForAttachmentsAsync(int ticketId)
+        {
+            var projectId = await _db.Tickets.AsNoTracking()
+                .Where(ticket => ticket.Id == ticketId)
+                .Select(ticket => (int?)ticket.ProjectId)
+                .SingleOrDefaultAsync()
+                ?? throw new NotFoundException("Ticket not found.");
+
+            var projects = await _db.Projects
+                .FromSqlInterpolated($@"SELECT * FROM ""Projects"" WHERE ""Id"" = {projectId} FOR UPDATE")
+                .AsNoTracking().ToListAsync();
+            var project = projects.SingleOrDefault()
+                ?? throw new NotFoundException("Project not found.");
+            if (project.PublishedAt == null)
+            {
+                throw new ForbiddenException("Attachments can only be changed in published projects.");
+            }
+
+            var tickets = await _db.Tickets
+                .FromSqlInterpolated($@"SELECT * FROM ""Tickets"" WHERE ""Id"" = {ticketId} FOR UPDATE")
+                .ToListAsync();
+            var ticket = tickets.SingleOrDefault()
+                ?? throw new NotFoundException("Ticket not found.");
+            if (ticket.ClosedAt != null || ticket.ReviewStatus == ReviewStatus.Fixed)
+            {
+                throw new ConflictException("Attachments of closed tickets cannot be changed.");
+            }
+
+            return ticket;
+        }
+
         public async Task<AttachmentFile> GetAttachmentAsync(
     int ticketId, int attachmentId, int userId, Role role)
         {

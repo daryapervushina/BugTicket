@@ -17,6 +17,13 @@ namespace BugTracker.Controllers
             _service = service;
         }
 
+        [Authorize(Roles = "Developer")]
+        [HttpGet]
+        public async Task<ActionResult<List<DeveloperResponse>>> Search([FromQuery] UserSearchRequest request)
+        {
+            return Ok(await _service.SearchDevelopersAsync(request));
+        }
+
         [Authorize]
         [HttpGet("me")]
         public async Task<ActionResult<CurrentUserResponse>> GetCurrent()

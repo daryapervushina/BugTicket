@@ -31,13 +31,13 @@ namespace BugTracker.Services
             Directory.CreateDirectory(_root);
         }
 
-        public async Task ValidateAsync(IReadOnlyCollection<IFormFile> files)
+        public async Task ValidateAsync(IReadOnlyCollection<IFormFile> files, int existingCount = 0)
         {
             if (files.Count == 0)
             {
                 throw new ValidationException("Attach at least one file.");
             }
-            if (files.Count > _options.MaxFilesPerTicket)
+            if (files.Count > _options.MaxFilesPerTicket - existingCount)
             {
                 throw new ValidationException($"No more than {_options.MaxFilesPerTicket} files can be attached.");
             }
@@ -47,7 +47,7 @@ namespace BugTracker.Services
                 var name = GetDisplayName(file);
                 var extension = Path.GetExtension(name);
 
-                if (!AllowedTypes.ContainsKey(extension)
+                if (name.Length > 255 || !AllowedTypes.ContainsKey(extension)
                     || file.Length == 0
                     || file.Length > _options.MaxFileSizeBytes)
                 {

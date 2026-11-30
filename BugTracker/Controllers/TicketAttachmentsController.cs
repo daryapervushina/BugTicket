@@ -1,3 +1,4 @@
+using BugTracker.DTOs.Tickets;
 using BugTracker.Models.Enums;
 using BugTracker.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -16,6 +17,28 @@ namespace BugTracker.Controllers
         public TicketAttachmentsController(ITicketsService service)
         {
             _service = service;
+        }
+
+        [Authorize(Roles = "Tester")]
+        [HttpPost]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(110L * 1024 * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 110L * 1024 * 1024)]
+        public async Task<ActionResult<List<TicketAttachmentResponse>>> Add(
+            int ticketId, [FromForm] AddTicketAttachmentsRequest request)
+        {
+            var userId = int.Parse(User.FindFirst("sub")!.Value);
+            return StatusCode(StatusCodes.Status201Created,
+                await _service.AddAttachmentsAsync(ticketId, userId, request));
+        }
+
+        [Authorize(Roles = "Tester")]
+        [HttpDelete("{attachmentId:int}")]
+        public async Task<IActionResult> Delete(int ticketId, int attachmentId)
+        {
+            var userId = int.Parse(User.FindFirst("sub")!.Value);
+            await _service.DeleteAttachmentAsync(ticketId, attachmentId, userId);
+            return NoContent();
         }
 
         [HttpGet("{attachmentId:int}")]

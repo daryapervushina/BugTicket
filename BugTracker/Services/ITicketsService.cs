@@ -17,7 +17,11 @@ namespace BugTracker.Services
         Task ConfirmAsync(int ticketId, int userId);
         Task ReturnAsync(int ticketId, int userId, ReturnTicketRequest request);
         Task<List<TicketHistoryResponse>> GetHistoryAsync(int ticketId, int userId, Role role);
+        Task UpdateFixAsync(int ticketId, int userId, UpdateTicketFixRequest request);
         Task UpdateAsync(int ticketId, int userId, UpdateTicketRequest request);
+        Task<TicketPageResponse> GetFilteredAsync(int projectId, int userId, Role role, TicketFilterRequest request);
+        Task<List<TicketAttachmentResponse>> AddAttachmentsAsync(int ticketId, int userId, AddTicketAttachmentsRequest request);
+        Task DeleteAttachmentAsync(int ticketId, int attachmentId, int userId);
         Task<AttachmentFile> GetAttachmentAsync(int ticketId, int attachmentId, int userId, Role role);
     }
 }

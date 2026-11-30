@@ -8,7 +8,6 @@ namespace BugTracker.Services
 {
     public class NotificationsService : INotificationsService
     {
-        private const int PageSize = 50;
         private readonly AppDbContext _db;
 
         public NotificationsService(AppDbContext db)
@@ -16,20 +15,23 @@ namespace BugTracker.Services
             _db = db;
         }
 
-        public async Task<NotificationListResponse> GetAsync(int userId, Role role)
+        public async Task<NotificationListResponse> GetAsync(int userId, Role role, NotificationPageRequest request)
         {
             var query = _db.Notifications.AsNoTracking()
                 .Where(notification => notification.UserId == userId && notification.Role == role);
 
+            var totalCount = await query.CountAsync();
             var unreadCount = await query.CountAsync(notification => !notification.IsRead);
             var items = await query
                 .OrderByDescending(notification => notification.CreatedAt)
                 .ThenByDescending(notification => notification.Id)
-                .Take(PageSize)
+                .Skip((request.Page - 1) * request.PageSize)
+                .Take(request.PageSize)
                 .ToListAsync();
 
             return new NotificationListResponse(
-                unreadCount, items.Select(NotificationResponse.From).ToList());
+                unreadCount, items.Select(NotificationResponse.From).ToList(),
+                totalCount, request.Page, request.PageSize);
         }
         public async Task MarkReadAsync(int id, int userId, Role role)
         {

@@ -17,6 +17,16 @@ namespace BugTracker.Controllers
             _service = service;
         }
         [Authorize(Roles = "Developer,Tester")]
+        [HttpGet("~/api/projects/{projectId:int}/tickets")]
+        public async Task<ActionResult<TicketPageResponse>> GetFiltered(
+            int projectId, [FromQuery] TicketFilterRequest request)
+        {
+            var userId = int.Parse(User.FindFirst("sub")!.Value);
+            var role = Enum.Parse<Role>(User.FindFirst("role")!.Value);
+            return Ok(await _service.GetFilteredAsync(projectId, userId, role, request));
+        }
+
+        [Authorize(Roles = "Developer,Tester")]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<TicketDetailsResponse>> GetById(int id)
         {
@@ -40,6 +50,15 @@ namespace BugTracker.Controllers
         {
             var userId = int.Parse(User.FindFirst("sub")!.Value);
             await _service.AbandonAsync(id, userId);
+            return NoContent();
+        }
+
+        [Authorize(Roles = "Developer")]
+        [HttpPatch("{id:int}")]
+        public async Task<IActionResult> UpdateFix(int id, [FromBody] UpdateTicketFixRequest request)
+        {
+            var userId = int.Parse(User.FindFirst("sub")!.Value);
+            await _service.UpdateFixAsync(id, userId, request);
             return NoContent();
         }
 

@@ -4,7 +4,7 @@ namespace BugTracker.Services
 
     public interface IAttachmentStorage
     {
-        Task ValidateAsync(IReadOnlyCollection<IFormFile> files);
+        Task ValidateAsync(IReadOnlyCollection<IFormFile> files, int existingCount = 0);
         Task<StoredAttachment> SaveAsync(IFormFile file, CancellationToken cancellationToken = default);
         void Delete(IEnumerable<string> storedNames);
         Stream OpenRead(string storedName);

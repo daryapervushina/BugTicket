@@ -15,6 +15,30 @@ namespace BugTracker.Services
             _db = db;
         }
 
+        public async Task<List<DeveloperResponse>> SearchDevelopersAsync(UserSearchRequest request)
+        {
+            if (request.Role != Role.Developer)
+            {
+                throw new ValidationException("Only searching for developers is supported.");
+            }
+
+            var query = _db.Users.AsNoTracking()
+                .Where(user => user.Roles.Any(role => role.Role == Role.Developer));
+
+            if (!string.IsNullOrWhiteSpace(request.Q))
+            {
+                var search = request.Q.Trim().ToLower();
+                query = query.Where(user => user.FirstName.ToLower().Contains(search)
+                    || user.LastName.ToLower().Contains(search)
+                    || (user.FirstName + " " + user.LastName).ToLower().Contains(search));
+            }
+
+            return await query.OrderBy(user => user.LastName).ThenBy(user => user.FirstName)
+                .ThenBy(user => user.Id)
+                .Select(user => new DeveloperResponse(user.Id, user.FirstName, user.LastName))
+                .ToListAsync();
+        }
+
         public async Task<CurrentUserResponse> GetCurrentAsync(int userId, Role role)
         {
             return await _db.Users.AsNoTracking()
