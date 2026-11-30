@@ -150,19 +150,21 @@
 
               <div class="input-field">
                 <span class="input-field__label">Логи / скриншоты *</span>
-                <label class="add-file add-file--error">
-                  <input
-                    type="file"
-                    id="ticket-files"
-                    multiple
-                    accept=".png,.jpg,.jpeg,.txt"
-                    hidden
-                  />
-                  <span class="add-file__icon" aria-hidden="true"></span>
-                  <span>Добавить файл</span>
-                </label>
+                <div class="ticket-files" id="ticket-files-list">
+                  <label class="add-file add-file--error" id="ticket-add-file">
+                    <input
+                      type="file"
+                      id="ticket-files"
+                      multiple
+                      accept=".png,.jpg,.jpeg,.txt"
+                      hidden
+                    />
+                    <span class="add-file__icon" aria-hidden="true"></span>
+                    <span>Добавить файл</span>
+                  </label>
+                </div>
                 <div class="ticket-files__messages">
-                  <span class="input-field__error"
+                  <span class="input-field__error" id="ticket-files-error"
                     >Приложите хотя бы один файл</span
                   >
                   <span class="input-field__hint"
@@ -464,6 +466,56 @@
             OK
           </button>
         </div>
+      </div>
+    </div>
+
+    <div
+      class="modal-overlay modal-overlay--viewer"
+      id="file-viewer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Просмотр скриншота"
+    >
+      <div class="modal-viewer__bar">
+        <span class="modal-viewer__info" id="viewer-info"></span>
+        <div class="modal-viewer__actions">
+          <button
+            type="button"
+            class="modal-viewer__download"
+            id="viewer-download"
+          >
+            <span class="modal-viewer__download-icon" aria-hidden="true"></span>
+            <span>Скачать</span>
+          </button>
+          <button
+            type="button"
+            class="modal__close modal__close--viewer"
+            id="viewer-close"
+            aria-label="Закрыть"
+          >
+            <img src="../assets/icons/close.svg" alt="" />
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-viewer__stage" id="viewer-stage">
+        <button
+          type="button"
+          class="modal-viewer__arrow modal-viewer__arrow--prev"
+          id="viewer-prev"
+          aria-label="Предыдущее вложение"
+        >
+          <img src="../assets/icons/down.svg" alt="" />
+        </button>
+        <img class="modal-viewer__image" id="viewer-image" src="" alt="" />
+        <button
+          type="button"
+          class="modal-viewer__arrow modal-viewer__arrow--next"
+          id="viewer-next"
+          aria-label="Следующее вложение"
+        >
+          <img src="../assets/icons/down.svg" alt="" />
+        </button>
       </div>
     </div>
 
