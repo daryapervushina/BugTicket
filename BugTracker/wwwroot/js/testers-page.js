@@ -6,13 +6,19 @@
   const statusTrigger = statusBox.querySelector(".custom-select__trigger");
   const statusText = statusBox.querySelector(".custom-select__text");
   const statusOptions = statusBox.querySelectorAll(".custom-select__option");
+  const sidebarAvatar = document.querySelector(".sidebar__profile .avatar");
+  const sidebarName = document.querySelector(
+    ".sidebar__profile .profile-info strong",
+  );
   const sidebarEmail = document.querySelector(
     ".sidebar__profile .profile-info span",
   );
+  const sidebarRole = document.querySelector(".sidebar__profile .profile-role");
   const logoutButton = document.querySelector(".logout-button");
 
   const API_BASE_URL = "";
   const TESTERS_URL = API_BASE_URL + "/api/admin/testers";
+  const ME_URL = API_BASE_URL + "/api/users/me";
   const TOKEN_KEY = "bugtracker_token";
   const ROLE_KEY = "bugtracker_role";
   const EMAIL_KEY = "bugtracker_email";
@@ -28,6 +34,12 @@
   const RESET_PASSWORD_TEXT = "Сбросить пароль";
   const BLOCK_TEXT = "Заблокировать";
   const UNBLOCK_TEXT = "Разблокировать";
+
+  const ROLE_LABELS = {
+    Developer: "Разработчик",
+    Tester: "Тестировщик",
+    Admin: "Администратор",
+  };
 
   let searchTimer = null;
 
@@ -194,6 +206,62 @@
     }
   }
 
+  function fillSidebar(user) {
+    const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
+
+    if (sidebarName && fullName) {
+      sidebarName.textContent = fullName;
+    }
+
+    if (sidebarAvatar && fullName) {
+      sidebarAvatar.textContent = getInitials(user.firstName, user.lastName);
+    }
+
+    if (sidebarEmail && user.email) {
+      sidebarEmail.textContent = user.email;
+      localStorage.setItem(EMAIL_KEY, user.email);
+    }
+
+    if (user.role) {
+      localStorage.setItem(ROLE_KEY, user.role);
+
+      if (sidebarRole) {
+        sidebarRole.textContent =
+          "Роль: " + (ROLE_LABELS[user.role] || user.role);
+      }
+    }
+  }
+
+  async function loadCurrentUser() {
+    const token = localStorage.getItem(TOKEN_KEY);
+
+    if (!token) {
+      return;
+    }
+
+    try {
+      const response = await fetch(ME_URL, {
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+      });
+
+      if (response.status === 401) {
+        localStorage.removeItem(TOKEN_KEY);
+        window.location.href = LOGIN_PAGE;
+        return;
+      }
+
+      if (!response.ok) {
+        return;
+      }
+
+      fillSidebar(await response.json());
+    } catch (error) {
+      return;
+    }
+  }
+
   if (sidebarEmail) {
     const savedEmail = localStorage.getItem(EMAIL_KEY);
     if (savedEmail) {
@@ -245,5 +313,6 @@
   document.addEventListener("tester:created", loadTesters);
   document.addEventListener("tester:updated", loadTesters);
 
+  loadCurrentUser();
   loadTesters();
 })();

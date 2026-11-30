@@ -1,3 +1,5 @@
+const API_BASE_URL = "";
+const ME_URL = API_BASE_URL + "/api/users/me";
 const TOKEN_KEY = "bugtracker_token";
 const ROLE_KEY = "bugtracker_role";
 const EMAIL_KEY = "bugtracker_email";
@@ -43,14 +45,56 @@ function fillProfile() {
   roleElement.textContent = `Роль: ${ROLE_LABELS[role] || role}`;
 }
 
-function logout() {
+function clearSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(ROLE_KEY);
   localStorage.removeItem(EMAIL_KEY);
   localStorage.removeItem(FIRST_NAME_KEY);
   localStorage.removeItem(LAST_NAME_KEY);
   localStorage.removeItem(MUST_CHANGE_KEY);
+}
+
+function logout() {
+  clearSession();
   redirectToLogin();
+}
+
+async function loadCurrentUser() {
+  const token = localStorage.getItem(TOKEN_KEY);
+
+  try {
+    const response = await fetch(ME_URL, {
+      headers: {
+        Authorization: "Bearer " + token,
+      },
+    });
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      return;
+    }
+
+    const user = await response.json();
+
+    localStorage.setItem(FIRST_NAME_KEY, user.firstName || "");
+    localStorage.setItem(LAST_NAME_KEY, user.lastName || "");
+
+    if (user.email) {
+      localStorage.setItem(EMAIL_KEY, user.email);
+    }
+
+    if (user.role) {
+      localStorage.setItem(ROLE_KEY, user.role);
+    }
+
+    fillProfile();
+  } catch (error) {
+    return;
+  }
 }
 
 function closeSelects() {
@@ -84,6 +128,7 @@ if (!localStorage.getItem(TOKEN_KEY)) {
   redirectToLogin();
 } else {
   fillProfile();
+  loadCurrentUser();
   logoutButton.addEventListener("click", logout);
   customSelects.forEach(initSelect);
   document.addEventListener("click", (event) => {
