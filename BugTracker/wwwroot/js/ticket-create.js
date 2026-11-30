@@ -24,6 +24,14 @@ const nameElement = document.getElementById("profile-name");
 const emailElement = document.getElementById("profile-email");
 const roleElement = document.getElementById("profile-role");
 const logoutButton = document.getElementById("logout-btn");
+const saveButton = document.getElementById("save-ticket-btn");
+const ticketBanner = document.getElementById("ticket-banner");
+const titleField = document.getElementById("title-field");
+const titleInput = document.getElementById("ticket-title");
+const titleError = document.getElementById("title-error");
+const stepsField = document.getElementById("steps-field");
+const stepsInput = document.getElementById("ticket-steps");
+const stepsError = document.getElementById("steps-error");
 const customSelects = document.querySelectorAll(".custom-select");
 const fileInput = document.getElementById("ticket-files");
 const filesList = document.getElementById("ticket-files-list");
@@ -118,6 +126,35 @@ async function loadCurrentUser() {
   }
 }
 
+function setFieldError(field, errorElement, hasError) {
+  field.classList.toggle("input-field--error", hasError);
+  errorElement.hidden = !hasError;
+}
+
+function isFormValid() {
+  return (
+    titleInput.value.trim() !== "" &&
+    stepsInput.value.trim() !== "" &&
+    entries.length > 0
+  );
+}
+
+function updateFormState() {
+  const valid = isFormValid();
+  ticketBanner.hidden = valid;
+  saveButton.disabled = !valid;
+}
+
+function updateTitleState() {
+  setFieldError(titleField, titleError, titleInput.value.trim() === "");
+  updateFormState();
+}
+
+function updateStepsState() {
+  setFieldError(stepsField, stepsError, stepsInput.value.trim() === "");
+  updateFormState();
+}
+
 function closeSelects() {
   customSelects.forEach((select) => select.classList.remove("is-open"));
 }
@@ -181,11 +218,12 @@ function updateFilesState() {
   if (rejectedMessage) {
     filesError.textContent = rejectedMessage;
     filesError.hidden = false;
-    return;
+  } else {
+    filesError.textContent = DEFAULT_FILES_ERROR;
+    filesError.hidden = hasFiles;
   }
 
-  filesError.textContent = DEFAULT_FILES_ERROR;
-  filesError.hidden = hasFiles;
+  updateFormState();
 }
 
 function renderViewer() {
@@ -315,6 +353,8 @@ if (!localStorage.getItem(TOKEN_KEY)) {
   fillProfile();
   loadCurrentUser();
   logoutButton.addEventListener("click", logout);
+  titleInput.addEventListener("input", updateTitleState);
+  stepsInput.addEventListener("input", updateStepsState);
   customSelects.forEach(initSelect);
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".custom-select")) {

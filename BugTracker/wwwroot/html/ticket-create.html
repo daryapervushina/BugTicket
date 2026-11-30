@@ -91,7 +91,7 @@
             </div>
           </div>
 
-          <div class="banner banner--danger ticket-banner">
+          <div class="banner banner--danger ticket-banner" id="ticket-banner">
             <img
               class="banner__icon"
               src="../assets/icons/info-error.svg"
@@ -110,7 +110,7 @@
             <form class="ticket-form" novalidate>
               <h2 class="ticket-form__title">Описание бага</h2>
 
-              <div class="input-field input-field--error">
+              <div class="input-field input-field--error" id="title-field">
                 <label class="input-field__label" for="ticket-title"
                   >Название тикета *</label
                 >
@@ -121,7 +121,9 @@
                   name="title"
                   placeholder="Название тикета"
                 />
-                <span class="input-field__error">Обязательное поле</span>
+                <span class="input-field__error" id="title-error"
+                  >Обязательное поле</span
+                >
               </div>
 
               <div class="input-field">
@@ -135,7 +137,7 @@
                 ></textarea>
               </div>
 
-              <div class="input-field input-field--error">
+              <div class="input-field input-field--error" id="steps-field">
                 <label class="input-field__label" for="ticket-steps"
                   >Шаги воспроизведения *</label
                 >
@@ -145,7 +147,9 @@
                   name="steps"
                   placeholder="Опишите по шагам, как воспроизвести баг, и что ожидалось"
                 ></textarea>
-                <span class="input-field__error">Обязательное поле</span>
+                <span class="input-field__error" id="steps-error"
+                  >Обязательное поле</span
+                >
               </div>
 
               <div class="input-field">
