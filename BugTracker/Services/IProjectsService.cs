@@ -11,5 +11,6 @@ namespace BugTracker.Services
         Task<ProjectResponse> PublishAsync(int projectId, int userId);
         Task<ProjectResponse> UpdateAsync(int projectId, int userId, Role role, UpdateProjectRequest request);
         Task<ProjectResponse> CreateAsync(int authorId, Guid idempotencyKey, CreateProjectRequest request);
+        Task<List<ProjectDeveloperResponse>> GetDevelopersAsync(int projectId, int userId, Role role);
     }
 }
