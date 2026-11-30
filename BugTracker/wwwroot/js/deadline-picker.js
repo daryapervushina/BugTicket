@@ -53,9 +53,13 @@
   const timeMinutes = document.getElementById("time-minutes");
   const timeSummary = document.getElementById("time-summary");
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  function startOfToday() {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }
 
+  let today = startOfToday();
   let viewYear = today.getFullYear();
   let viewMonth = today.getMonth();
   let selectedDate = null;
@@ -76,6 +80,32 @@
 
   function formatDeadline() {
     return `${formatDate(selectedDate)} ${pad(hours)}:${pad(minutes)}`;
+  }
+
+  function getMinTime() {
+    if (!selectedDate || !isSameDay(selectedDate, startOfToday())) {
+      return null;
+    }
+
+    const now = new Date();
+
+    return { hours: now.getHours(), minutes: now.getMinutes() };
+  }
+
+  function clampTime() {
+    const min = getMinTime();
+
+    if (!min) {
+      return false;
+    }
+
+    if (hours * 60 + minutes < min.hours * 60 + min.minutes) {
+      hours = min.hours;
+      minutes = min.minutes;
+      return true;
+    }
+
+    return false;
   }
 
   function renderCalendar() {
@@ -135,11 +165,17 @@
       return false;
     }
 
-    selectedDate = new Date(
+    const date = new Date(
       Number(match[3]),
       Number(match[2]) - 1,
       Number(match[1]),
     );
+
+    if (date < today) {
+      return false;
+    }
+
+    selectedDate = date;
     hours = Number(match[4]);
     minutes = Number(match[5]);
     viewYear = selectedDate.getFullYear();
@@ -154,6 +190,7 @@
   }
 
   function openDate() {
+    today = startOfToday();
     selectedDate = null;
     hours = DEFAULT_HOURS;
     minutes = DEFAULT_MINUTES;
@@ -181,6 +218,7 @@
       minutes = (minutes + delta + 60) % 60;
     }
 
+    clampTime();
     renderTime();
   }
 
@@ -193,12 +231,18 @@
       return;
     }
 
+    clampTime();
     dateOverlay.classList.remove("is-open");
     renderTime();
     timeOverlay.classList.add("is-open");
   });
 
   timeOkButton.addEventListener("click", () => {
+    if (clampTime()) {
+      renderTime();
+      return;
+    }
+
     deadlineInput.value = formatDeadline();
     closeAll();
   });
