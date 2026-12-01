@@ -174,3 +174,21 @@
     width: 100%;
   }
 }
+
+.priority-sort {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.priority-sort:hover {
+  color: var(--text-primary);
+}
+
+.priority-sort:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 3px;
+}
