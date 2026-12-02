@@ -40,6 +40,10 @@
   const DEFAULT_MINUTES = 0;
 
   const deadlineInput = document.getElementById("ticket-deadline");
+  const dateInputWrap = deadlineInput.closest(".date-input");
+  const clearButton = dateInputWrap
+    ? dateInputWrap.querySelector("[data-clear-deadline]")
+    : null;
   const dateOverlay = document.getElementById("deadline-date-overlay");
   const timeOverlay = document.getElementById("deadline-time-overlay");
   const monthTitle = document.getElementById("calendar-month");
@@ -82,14 +86,44 @@
     return `${formatDate(selectedDate)} ${pad(hours)}:${pad(minutes)}`;
   }
 
+  function syncClearButton() {
+    const hasValue = deadlineInput.value.trim() !== "";
+
+    if (dateInputWrap) {
+      dateInputWrap.classList.toggle("has-value", hasValue);
+    }
+
+    if (clearButton) {
+      clearButton.hidden = !hasValue;
+    }
+  }
+
+  function notifyDeadlineChange() {
+    syncClearButton();
+    deadlineInput.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   function getMinTime() {
     if (!selectedDate || !isSameDay(selectedDate, startOfToday())) {
       return null;
     }
 
-    const now = new Date();
+    const nextMinute = new Date(Date.now() + 60 * 1000);
+    const nextMinuteDay = new Date(
+      nextMinute.getFullYear(),
+      nextMinute.getMonth(),
+      nextMinute.getDate(),
+    );
 
-    return { hours: now.getHours(), minutes: now.getMinutes() };
+    if (!isSameDay(selectedDate, nextMinuteDay)) {
+      return { hours: 23, minutes: 59, expiredToday: true };
+    }
+
+    return {
+      hours: nextMinute.getHours(),
+      minutes: nextMinute.getMinutes(),
+      expiredToday: false,
+    };
   }
 
   function clampTime() {
@@ -152,10 +186,12 @@
   }
 
   function renderTime() {
+    const min = getMinTime();
     timeDate.textContent = `${WEEKDAYS[selectedDate.getDay()]}, ${selectedDate.getDate()} ${MONTHS_GENITIVE[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
     timeHours.textContent = pad(hours);
     timeMinutes.textContent = pad(minutes);
     timeSummary.textContent = `Дедлайн: ${formatDeadline()}`;
+    timeOkButton.disabled = Boolean(min && min.expiredToday);
   }
 
   function parseDeadline(value) {
@@ -238,17 +274,33 @@
   });
 
   timeOkButton.addEventListener("click", () => {
+    const min = getMinTime();
+
+    if (min && min.expiredToday) {
+      return;
+    }
+
     if (clampTime()) {
       renderTime();
       return;
     }
 
     deadlineInput.value = formatDeadline();
+    notifyDeadlineChange();
     closeAll();
   });
 
   document.querySelectorAll("[data-close-deadline]").forEach((element) => {
     element.addEventListener("click", closeAll);
+  });
+
+  document.querySelectorAll("[data-clear-deadline]").forEach((element) => {
+    element.addEventListener("click", () => {
+      selectedDate = null;
+      deadlineInput.value = "";
+      notifyDeadlineChange();
+      closeAll();
+    });
   });
 
   document.querySelectorAll("[data-unit]").forEach((element) => {
@@ -264,4 +316,6 @@
       }
     });
   });
+
+  syncClearButton();
 })();

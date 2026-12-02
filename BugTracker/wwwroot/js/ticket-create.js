@@ -7,6 +7,7 @@ const FIRST_NAME_KEY = "bugtracker_first_name";
 const LAST_NAME_KEY = "bugtracker_last_name";
 const MUST_CHANGE_KEY = "bugtracker_must_change_password";
 const LOGIN_PAGE = "login.html";
+const PROJECT_PAGE = "project_view.html";
 
 const ROLE_LABELS = {
   Developer: "Разработчик",
@@ -14,10 +15,40 @@ const ROLE_LABELS = {
   Admin: "Администратор",
 };
 
+const PRIORITY_VALUES = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+};
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "txt"];
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg"];
 const DEFAULT_FILES_ERROR = "Приложите хотя бы один файл";
+const SAVE_ERROR_TITLE = "Не удалось сохранить тикет";
+const DEADLINE_PAST_TEXT =
+  "Дедлайн не может быть в прошлом. Выберите другое время.";
+const DEADLINE_FORMAT_TEXT = "Укажите дату и время в формате ДД.ММ.ГГГГ ЧЧ:ММ.";
+const BAD_DATA_TEXT = "Проверьте введённые данные.";
+const FORBIDDEN_TEXT = "Создавать тикеты может только тестировщик.";
+const NOT_FOUND_TEXT = "Проект не найден или недоступен.";
+const TOO_LARGE_TEXT = "Слишком большой объём файлов.";
+const SERVER_ERROR_TEXT = "Не удалось сохранить тикет. Попробуйте позже.";
+const NETWORK_ERROR_TEXT = "Ошибка сети. Проверьте подключение к серверу.";
+const NO_PROJECT_TEXT =
+  "Не указан проект. Откройте создание тикета со страницы проекта.";
+
+const FIELD_ERROR_TEXTS = {
+  title:
+    "Проверьте название тикета: оно обязательно и не длиннее 100 символов.",
+  description: "Проверьте описание тикета.",
+  steps: "Заполните шаги воспроизведения.",
+  files:
+    "Приложите хотя бы один файл. Имя файла не должно быть длиннее 255 символов.",
+  assigneeid: "Проверьте выбранного ответственного.",
+  priority: "Проверьте выбранный приоритет.",
+  deadline: "Проверьте дедлайн.",
+};
 
 const projectId = new URLSearchParams(window.location.search).get("projectId");
 
@@ -27,13 +58,22 @@ const emailElement = document.getElementById("profile-email");
 const roleElement = document.getElementById("profile-role");
 const logoutButton = document.getElementById("logout-btn");
 const saveButton = document.getElementById("save-ticket-btn");
+const ticketForm = document.querySelector(".ticket-form");
 const ticketBanner = document.getElementById("ticket-banner");
+const bannerTitle = ticketBanner.querySelector(".banner__title");
+const bannerText = ticketBanner.querySelector(".banner__text");
 const titleField = document.getElementById("title-field");
 const titleInput = document.getElementById("ticket-title");
 const titleError = document.getElementById("title-error");
+const descriptionInput = document.getElementById("ticket-description");
 const stepsField = document.getElementById("steps-field");
 const stepsInput = document.getElementById("ticket-steps");
 const stepsError = document.getElementById("steps-error");
+const assigneeInput = document.getElementById("ticket-assignee");
+const priorityInput = document.getElementById("ticket-priority");
+const deadlineField = document.getElementById("deadline-field");
+const deadlineInput = document.getElementById("ticket-deadline");
+const deadlineError = document.getElementById("deadline-error");
 const customSelects = document.querySelectorAll(".custom-select");
 const assigneeDropdown = document.querySelector(
   "#assignee-select .custom-select__dropdown",
@@ -51,9 +91,14 @@ const viewerClose = document.getElementById("viewer-close");
 const viewerPrev = document.getElementById("viewer-prev");
 const viewerNext = document.getElementById("viewer-next");
 
+const defaultBannerTitle = bannerTitle.textContent;
+const defaultBannerText = bannerText.textContent;
+
 const entries = [];
 let rejectedMessage = "";
 let viewerIndex = 0;
+let saving = false;
+let lastDeadlineError = "";
 
 function redirectToLogin() {
   window.location.href = LOGIN_PAGE;
@@ -187,7 +232,62 @@ function setFieldError(field, errorElement, hasError) {
   errorElement.hidden = !hasError;
 }
 
-function isFormValid() {
+function parseDeadline(value) {
+  const match = value
+    .trim()
+    .match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const day = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const year = Number(match[3]);
+  const hours = Number(match[4]);
+  const minutes = Number(match[5]);
+
+  const date = new Date(year, month, day, hours, minutes);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month ||
+    date.getDate() !== day ||
+    date.getHours() !== hours ||
+    date.getMinutes() !== minutes
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function getDeadlineError() {
+  const raw = deadlineInput.value.trim();
+
+  if (raw === "") {
+    return "";
+  }
+
+  const date = parseDeadline(raw);
+
+  if (!date) {
+    return DEADLINE_FORMAT_TEXT;
+  }
+
+  if (date.getTime() <= Date.now()) {
+    return DEADLINE_PAST_TEXT;
+  }
+
+  return "";
+}
+
+function getDeadlineValue() {
+  const date = parseDeadline(deadlineInput.value);
+  return date ? date.toISOString() : "";
+}
+
+function areRequiredFieldsValid() {
   return (
     titleInput.value.trim() !== "" &&
     stepsInput.value.trim() !== "" &&
@@ -195,10 +295,28 @@ function isFormValid() {
   );
 }
 
+function isFormValid() {
+  return areRequiredFieldsValid() && getDeadlineError() === "";
+}
+
+function resetBanner() {
+  bannerTitle.textContent = defaultBannerTitle;
+  bannerText.textContent = defaultBannerText;
+}
+
+function showSaveError(message) {
+  bannerTitle.textContent = SAVE_ERROR_TITLE;
+  bannerText.textContent = message;
+  ticketBanner.hidden = false;
+}
+
 function updateFormState() {
-  const valid = isFormValid();
-  ticketBanner.hidden = valid;
-  saveButton.disabled = !valid;
+  const requiredValid = areRequiredFieldsValid();
+  const valid = requiredValid && getDeadlineError() === "";
+
+  resetBanner();
+  ticketBanner.hidden = requiredValid;
+  saveButton.disabled = !valid || saving;
 }
 
 function updateTitleState() {
@@ -208,6 +326,14 @@ function updateTitleState() {
 
 function updateStepsState() {
   setFieldError(stepsField, stepsError, stepsInput.value.trim() === "");
+  updateFormState();
+}
+
+function updateDeadlineState() {
+  const errorText = getDeadlineError();
+  lastDeadlineError = errorText;
+  deadlineError.textContent = errorText;
+  setFieldError(deadlineField, deadlineError, errorText !== "");
   updateFormState();
 }
 
@@ -407,6 +533,135 @@ function addFiles(files) {
   updateFilesState();
 }
 
+function buildTicketFormData() {
+  const formData = new FormData();
+
+  formData.append("Title", titleInput.value.trim());
+  formData.append("Description", descriptionInput.value.trim());
+  formData.append("Steps", stepsInput.value.trim());
+
+  if (assigneeInput.value !== "") {
+    formData.append("AssigneeId", assigneeInput.value);
+  }
+
+  if (PRIORITY_VALUES[priorityInput.value]) {
+    formData.append("Priority", PRIORITY_VALUES[priorityInput.value]);
+  }
+
+  const deadline = getDeadlineValue();
+
+  if (deadline) {
+    formData.append("Deadline", deadline);
+  }
+
+  entries.forEach((entry) => {
+    formData.append("Files", entry.file);
+  });
+
+  return formData;
+}
+
+async function getFieldErrorText(response) {
+  try {
+    const data = await response.json();
+
+    if (!data.errors) {
+      return BAD_DATA_TEXT;
+    }
+
+    const field = Object.keys(data.errors)[0] || "";
+    const name = field.split(".").pop().toLowerCase();
+
+    return FIELD_ERROR_TEXTS[name] || BAD_DATA_TEXT;
+  } catch (error) {
+    return BAD_DATA_TEXT;
+  }
+}
+
+async function readSaveError(response) {
+  if (response.status === 403) {
+    return FORBIDDEN_TEXT;
+  }
+
+  if (response.status === 404) {
+    return NOT_FOUND_TEXT;
+  }
+
+  if (response.status === 413) {
+    return TOO_LARGE_TEXT;
+  }
+
+  if (response.status === 400) {
+    return getFieldErrorText(response);
+  }
+
+  if (response.status === 422) {
+    return BAD_DATA_TEXT;
+  }
+
+  return SERVER_ERROR_TEXT;
+}
+
+async function saveTicket() {
+  if (getDeadlineError()) {
+    updateDeadlineState();
+    deadlineInput.focus();
+    return;
+  }
+
+  if (saving || !isFormValid()) {
+    return;
+  }
+
+  if (!projectId) {
+    showSaveError(NO_PROJECT_TEXT);
+    return;
+  }
+
+  const token = localStorage.getItem(TOKEN_KEY);
+  let succeeded = false;
+
+  saving = true;
+  updateFormState();
+
+  try {
+    const response = await fetch(
+      API_BASE_URL +
+        "/api/projects/" +
+        encodeURIComponent(projectId) +
+        "/tickets",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+        body: buildTicketFormData(),
+      },
+    );
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      showSaveError(await readSaveError(response));
+      return;
+    }
+
+    succeeded = true;
+    window.location.href =
+      PROJECT_PAGE + "?id=" + encodeURIComponent(projectId);
+  } catch (error) {
+    showSaveError(NETWORK_ERROR_TEXT);
+  } finally {
+    if (!succeeded) {
+      saving = false;
+      saveButton.disabled = !isFormValid();
+    }
+  }
+}
+
 if (!localStorage.getItem(TOKEN_KEY)) {
   redirectToLogin();
 } else {
@@ -414,8 +669,24 @@ if (!localStorage.getItem(TOKEN_KEY)) {
   loadCurrentUser();
   loadDevelopers();
   logoutButton.addEventListener("click", logout);
+  ticketForm.addEventListener("submit", (event) => event.preventDefault());
+  saveButton.addEventListener("click", saveTicket);
   titleInput.addEventListener("input", updateTitleState);
   stepsInput.addEventListener("input", updateStepsState);
+  deadlineInput.addEventListener("input", updateDeadlineState);
+  deadlineInput.addEventListener("change", updateDeadlineState);
+
+  setInterval(() => {
+    if (deadlineInput.value.trim() === "") {
+      return;
+    }
+
+    const currentError = getDeadlineError();
+    if (currentError !== lastDeadlineError) {
+      updateDeadlineState();
+    }
+  }, 15000);
+
   customSelects.forEach(initSelect);
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".custom-select")) {
