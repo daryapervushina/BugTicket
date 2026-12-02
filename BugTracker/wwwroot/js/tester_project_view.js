@@ -534,5 +534,4 @@ if (!token) {
   showMessage("Откройте проект из списка проектов.");
 } else {
   loadProject();
-  loadProfile();
 }

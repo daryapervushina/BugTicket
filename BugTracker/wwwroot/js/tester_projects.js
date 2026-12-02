@@ -81,10 +81,6 @@ function redirectToLogin() {
   window.location.href = "login.html";
 }
 
-function renderProfile() {
-  profileName.textContent = `Пользователь #${currentUserId}`;
-}
-
 
 function showMessage(message) {
   projectsMessage.textContent = message;
@@ -365,6 +361,5 @@ if (!token) {
     "Эта страница доступна тестировщику. Войдите с ролью тестировщика.",
   );
 } else {
-  renderProfile();
   loadProjects();
 }

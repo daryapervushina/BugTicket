@@ -105,8 +105,6 @@ function redirectToLogin() {
 }
 
 function renderIdentity() {
-  profileName.textContent = `Пользователь #${currentUserId}`;
-
   const isDeveloper = currentRole === "Developer";
 
   profileRole.textContent = isDeveloper

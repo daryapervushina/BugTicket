@@ -132,8 +132,6 @@ function initializeIdentity() {
 }
 
 function renderProfile() {
-  profileName.textContent = `Пользователь #${currentUserId}`;
-
   profileRole.textContent =
     currentRole === "Developer"
       ? "Роль: Разработчик"

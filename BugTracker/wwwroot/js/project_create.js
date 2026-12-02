@@ -144,8 +144,6 @@ function updateFormState() {
 }
 
 function renderAuthor() {
-  profileName.textContent = `Пользователь #${currentUserId}`;
-
   selectedDevelopers.replaceChildren();
 
   const item = document.createElement("div");
