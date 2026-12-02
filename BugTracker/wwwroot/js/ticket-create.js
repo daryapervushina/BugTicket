@@ -19,6 +19,8 @@ const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "txt"];
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg"];
 const DEFAULT_FILES_ERROR = "Приложите хотя бы один файл";
 
+const projectId = new URLSearchParams(window.location.search).get("projectId");
+
 const avatarElement = document.getElementById("profile-avatar");
 const nameElement = document.getElementById("profile-name");
 const emailElement = document.getElementById("profile-email");
@@ -33,6 +35,9 @@ const stepsField = document.getElementById("steps-field");
 const stepsInput = document.getElementById("ticket-steps");
 const stepsError = document.getElementById("steps-error");
 const customSelects = document.querySelectorAll(".custom-select");
+const assigneeDropdown = document.querySelector(
+  "#assignee-select .custom-select__dropdown",
+);
 const fileInput = document.getElementById("ticket-files");
 const filesList = document.getElementById("ticket-files-list");
 const addFileButton = document.getElementById("ticket-add-file");
@@ -126,6 +131,57 @@ async function loadCurrentUser() {
   }
 }
 
+function createAssigneeOption(developer) {
+  const option = document.createElement("div");
+  option.className = "custom-select__option";
+  option.dataset.value = String(developer.id);
+  option.textContent = `${developer.firstName} ${developer.lastName}`.trim();
+  return option;
+}
+
+async function loadDevelopers() {
+  if (!projectId) {
+    return;
+  }
+
+  const token = localStorage.getItem(TOKEN_KEY);
+
+  try {
+    const response = await fetch(
+      API_BASE_URL +
+        "/api/projects/" +
+        encodeURIComponent(projectId) +
+        "/developers",
+      {
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+      },
+    );
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      return;
+    }
+
+    const developers = await response.json();
+
+    if (!Array.isArray(developers)) {
+      return;
+    }
+
+    developers.forEach((developer) => {
+      assigneeDropdown.appendChild(createAssigneeOption(developer));
+    });
+  } catch (error) {
+    return;
+  }
+}
+
 function setFieldError(field, errorElement, hasError) {
   field.classList.toggle("input-field--error", hasError);
   errorElement.hidden = !hasError;
@@ -163,7 +219,7 @@ function initSelect(select) {
   const trigger = select.querySelector(".custom-select__trigger");
   const text = select.querySelector(".custom-select__text");
   const hidden = select.querySelector('input[type="hidden"]');
-  const options = select.querySelectorAll(".custom-select__option");
+  const dropdown = select.querySelector(".custom-select__dropdown");
 
   trigger.addEventListener("click", () => {
     const isOpen = select.classList.contains("is-open");
@@ -171,14 +227,18 @@ function initSelect(select) {
     select.classList.toggle("is-open", !isOpen);
   });
 
-  options.forEach((option) => {
-    option.addEventListener("click", () => {
-      const value = option.dataset.value;
-      text.textContent = option.textContent.trim();
-      text.classList.toggle("has-value", value !== "");
-      hidden.value = value;
-      select.classList.remove("is-open");
-    });
+  dropdown.addEventListener("click", (event) => {
+    const option = event.target.closest(".custom-select__option");
+
+    if (!option) {
+      return;
+    }
+
+    const value = option.dataset.value;
+    text.textContent = option.textContent.trim();
+    text.classList.toggle("has-value", value !== "");
+    hidden.value = value;
+    select.classList.remove("is-open");
   });
 }
 
@@ -352,6 +412,7 @@ if (!localStorage.getItem(TOKEN_KEY)) {
 } else {
   fillProfile();
   loadCurrentUser();
+  loadDevelopers();
   logoutButton.addEventListener("click", logout);
   titleInput.addEventListener("input", updateTitleState);
   stepsInput.addEventListener("input", updateStepsState);
