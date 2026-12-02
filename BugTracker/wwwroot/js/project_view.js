@@ -62,6 +62,102 @@ let isBusy = false;
 
 const projectId = getProjectId();
 
+const developerSearch = document.getElementById("developer-search");
+const developerOptions = document.getElementById("developer-options");
+let selectedDeveloperMap = new Map();
+let developerSearchVersion = 0;
+let developerSearchTimer;
+function developerName(user) {
+  return [user.firstName, user.lastName].filter(Boolean).join(" ") || `Разработчик #${user.id}`;
+}
+function closeDeveloperOptions() {
+  developerSearchVersion++;
+  clearTimeout(developerSearchTimer);
+  developerOptions.replaceChildren();
+}
+async function searchDevelopers() {
+  if (!canChooseDevelopers()) return;
+  const version = ++developerSearchVersion;
+  const query = new URLSearchParams({ q: developerSearch.value.trim() });
+  try {
+    const users = await apiRequest(`/api/users?${query}`);
+    if (version !== developerSearchVersion || !canChooseDevelopers() || document.activeElement !== developerSearch) return;
+    if (!Array.isArray(users)) throw new Error("Некорректный ответ поиска разработчиков.");
+    developerOptions.replaceChildren();
+    if (!users.length) {
+      const item = document.createElement("div");
+      item.className = "developer-option";
+      item.textContent = "Разработчики не найдены";
+      developerOptions.append(item);
+    }
+    for (const user of users) {
+      const id = Number(user.id);
+      if (!Number.isSafeInteger(id) || id <= 0) continue;
+      const label = document.createElement("label");
+      label.className = "developer-option";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = selectedDeveloperMap.has(id);
+      checkbox.disabled = id === getAuthorId();
+      checkbox.addEventListener("change", () => {
+        if (!canChooseDevelopers()) return;
+        if (checkbox.checked) selectedDeveloperMap.set(id, user);
+        else if (id !== getAuthorId()) selectedDeveloperMap.delete(id);
+        onDevelopersChanged();
+        renderSelectedDevelopers();
+      });
+      label.append(checkbox, document.createTextNode(` ${developerName(user)}`));
+      developerOptions.append(label);
+    }
+  } catch (error) {
+    if (version === developerSearchVersion) {
+      developerOptions.replaceChildren();
+      showMessage(error.message || "Не удалось загрузить разработчиков.");
+    }
+  }
+}
+developerSearch.addEventListener("focus", searchDevelopers);
+developerSearch.addEventListener("input", () => {
+  developerSearchVersion++;
+  clearTimeout(developerSearchTimer);
+  developerSearchTimer = setTimeout(searchDevelopers, 250);
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".developer-picker")) closeDeveloperOptions();
+});
+
+let developersLoaded = false;
+let developersChanged = false;
+function getAuthorId() { return project?.authorId; }
+function canChooseDevelopers() { return developersLoaded && !isBusy && canEditProject(); }
+function onDevelopersChanged() { developersChanged = true; }
+function renderSelectedDevelopers() {
+  developerList.replaceChildren();
+  for (const [id, user] of selectedDeveloperMap) {
+    const chip = document.createElement("span"); chip.className = "developer-chip";
+    const suffix = id === currentUserId ? " (вы)" : id === getAuthorId() ? " · автор" : "";
+    chip.append(document.createTextNode(developerName(user) + suffix));
+    if (id !== getAuthorId() && canChooseDevelopers()) {
+      const button = document.createElement("button"); button.type = "button"; button.className = "developer-chip__remove"; button.textContent = "×";
+      button.setAttribute("aria-label", `Удалить ${developerName(user)}`);
+      button.addEventListener("click", () => { if (!canChooseDevelopers()) return; selectedDeveloperMap.delete(id); developersChanged = true; closeDeveloperOptions(); renderSelectedDevelopers(); });
+      chip.append(button);
+    }
+    developerList.append(chip);
+  }
+}
+async function loadProjectDevelopers() {
+  developersLoaded = false;
+  const ids = Array.isArray(project.developerIds) ? project.developerIds : [];
+  const users = await apiRequest(`/api/projects/${projectId}/developers`);
+  if (!Array.isArray(users)) throw new Error("Не удалось загрузить участников проекта.");
+  const byId = new Map(users.map(user => [Number(user.id), user]));
+  selectedDeveloperMap = new Map(ids.map(id => [id, byId.get(id) || {id}]));
+  developersChanged = false; developersLoaded = true;
+  updateControls(); renderSelectedDevelopers();
+}
+
+
 
 function getProjectId() {
   const value = new URLSearchParams(window.location.search).get("id");
@@ -275,8 +371,6 @@ changeRoleLink.addEventListener("click", async (event) => {
     if (!response.token || !response.role) {
       throw new Error("Сервер вернул некорректный ответ.");
     }
-
-    // После смены роли необходимо использовать новый токен.
     localStorage.setItem(TOKEN_KEY, response.token);
     localStorage.setItem(ROLE_KEY, response.role);
 
@@ -395,6 +489,9 @@ function updateControls() {
   projectNameInput.disabled = isBusy || !canEdit;
   saveButton.disabled = isBusy || !canEdit;
   publishButton.disabled = isBusy || !canPublishProject();
+  developerSearch.disabled = isBusy || !developersLoaded || !canEditProject();
+  if (developerSearch.disabled) closeDeveloperOptions();
+  renderSelectedDevelopers();
 
   if (project && project.publishedAt) {
     publishButton.textContent = "✓ Опубликован";
@@ -446,30 +543,7 @@ function renderProject() {
   updateControls();
 }
 
-function renderDevelopers() {
-  developerList.replaceChildren();
-
-  const developerIds = Array.isArray(project.developerIds)
-    ? project.developerIds
-    : [];
-
-  if (developerIds.length === 0) {
-    developerList.textContent = "Нет участников";
-    return;
-  }
-
-  developerIds.forEach((id) => {
-    const chip = document.createElement("span");
-    chip.className = "developer-chip";
-
-    chip.textContent =
-      id === project.authorId
-        ? `Разработчик #${id} · автор`
-        : `Разработчик #${id}`;
-
-    developerList.append(chip);
-  });
-}
+function renderDevelopers() { renderSelectedDevelopers(); }
 
 async function loadProject() {
   isBusy = true;
@@ -486,7 +560,8 @@ async function loadProject() {
       : [];
 
     renderProject();
-    clearMessage();
+    try { await loadProjectDevelopers(); clearMessage(); }
+    catch (error) { developersLoaded = false; showMessage("Не удалось загрузить участников. Обновите страницу."); }
   } catch (error) {
     projectTitle.textContent = "Не удалось загрузить проект";
     breadcrumbProjectName.textContent = "Проект";
@@ -533,6 +608,7 @@ projectForm.addEventListener("submit", async (event) => {
         method: "PATCH",
         body: JSON.stringify({
           name,
+          ...(developersLoaded && developersChanged ? { developerIds: Array.from(selectedDeveloperMap.keys()) } : {}),
         }),
       },
     );
@@ -542,6 +618,7 @@ projectForm.addEventListener("submit", async (event) => {
       ...updatedProject,
     };
 
+    developersChanged = false;
     renderProject();
     showMessage("Проект сохранён.");
   } catch (error) {
@@ -556,6 +633,8 @@ publishButton.addEventListener("click", async () => {
   if (isBusy || !canPublishProject()) {
     return;
   }
+
+  if (developersChanged) { showMessage("Сначала сохраните изменения участников."); return; }
 
   if (projectNameInput.value.trim() !== project.name) {
     showMessage(

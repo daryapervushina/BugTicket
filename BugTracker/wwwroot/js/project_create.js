@@ -29,6 +29,112 @@ let repositoryTouched = false;
 let pendingStorageKey = null;
 let pending = null;
 
+const developerSearch = document.getElementById("developer-search");
+const developerOptions = document.getElementById("developer-options");
+let selectedDeveloperMap = new Map();
+let developerSearchVersion = 0;
+let developerSearchTimer;
+function developerName(user) {
+  return [user.firstName, user.lastName].filter(Boolean).join(" ") || `Разработчик #${user.id}`;
+}
+function closeDeveloperOptions() {
+  developerSearchVersion++;
+  clearTimeout(developerSearchTimer);
+  developerOptions.replaceChildren();
+}
+async function searchDevelopers() {
+  if (!canChooseDevelopers()) return;
+  const version = ++developerSearchVersion;
+  const query = new URLSearchParams({ q: developerSearch.value.trim() });
+  try {
+    const users = await apiRequest(`/api/users?${query}`);
+    if (version !== developerSearchVersion || !canChooseDevelopers() || document.activeElement !== developerSearch) return;
+    if (!Array.isArray(users)) throw new Error("Некорректный ответ поиска разработчиков.");
+    developerOptions.replaceChildren();
+    if (!users.length) {
+      const item = document.createElement("div");
+      item.className = "developer-option";
+      item.textContent = "Разработчики не найдены";
+      developerOptions.append(item);
+    }
+    for (const user of users) {
+      const id = Number(user.id);
+      if (!Number.isSafeInteger(id) || id <= 0) continue;
+      const label = document.createElement("label");
+      label.className = "developer-option";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = selectedDeveloperMap.has(id);
+      checkbox.disabled = id === getAuthorId();
+      checkbox.addEventListener("change", () => {
+        if (!canChooseDevelopers()) return;
+        if (checkbox.checked) selectedDeveloperMap.set(id, user);
+        else if (id !== getAuthorId()) selectedDeveloperMap.delete(id);
+        onDevelopersChanged();
+        renderSelectedDevelopers();
+      });
+      label.append(checkbox, document.createTextNode(` ${developerName(user)}`));
+      developerOptions.append(label);
+    }
+  } catch (error) {
+    if (version === developerSearchVersion) {
+      developerOptions.replaceChildren();
+      showMessage(error.message || "Не удалось загрузить разработчиков.");
+    }
+  }
+}
+developerSearch.addEventListener("focus", searchDevelopers);
+developerSearch.addEventListener("input", () => {
+  developerSearchVersion++;
+  clearTimeout(developerSearchTimer);
+  developerSearchTimer = setTimeout(searchDevelopers, 250);
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".developer-picker")) closeDeveloperOptions();
+});
+
+function getAuthorId() { return currentUserId; }
+function canChooseDevelopers() { return Boolean(token) && !isBusy && !pending && Number.isSafeInteger(currentUserId); }
+function onDevelopersChanged() {}
+function renderSelectedDevelopers() {
+  selectedDevelopers.replaceChildren();
+  for (const [id, user] of selectedDeveloperMap) {
+    const item = document.createElement("div");
+    item.className = "selected-developer";
+    const avatar = document.createElement("div");
+    avatar.className = "selected-developer__avatar";
+    avatar.textContent = [user.firstName, user.lastName].filter(Boolean).map(x => x.charAt(0).toUpperCase()).join("") || "?";
+    const info = document.createElement("div");
+    info.className = "selected-developer__info";
+    const name = document.createElement("strong");
+    name.textContent = developerName(user);
+    const role = document.createElement("span");
+    role.textContent = id === currentUserId ? "вы, автор проекта" : "Разработчик";
+    info.append(name, role);
+    item.append(avatar, info);
+    if (id !== currentUserId && canChooseDevelopers()) {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "remove-developer"; button.textContent = "×";
+      button.setAttribute("aria-label", `Удалить ${developerName(user)}`);
+      button.addEventListener("click", () => { if (!canChooseDevelopers()) return; selectedDeveloperMap.delete(id); closeDeveloperOptions(); renderSelectedDevelopers(); });
+      item.append(button);
+    }
+    selectedDevelopers.append(item);
+  }
+}
+async function renderAuthor() {
+  const ids = pending?.body?.developerIds || [];
+  selectedDeveloperMap = new Map([currentUserId, ...ids].map(id => [id, {id}]));
+  renderSelectedDevelopers();
+  try {
+    const [me, users] = await Promise.all([apiRequest("/api/users/me"), apiRequest("/api/users")]);
+    if (Array.isArray(users)) for (const user of users) if (selectedDeveloperMap.has(user.id)) selectedDeveloperMap.set(user.id, user);
+    selectedDeveloperMap.set(currentUserId, me);
+    renderSelectedDevelopers();
+  } catch (error) { showMessage(error.message || "Не удалось загрузить имена разработчиков."); }
+}
+
+
 function readJwtPayload(jwt) {
   try {
     const parts = jwt.split(".");
@@ -122,6 +228,9 @@ function updateFormState() {
 
   projectNameInput.disabled = isBusy || locked;
   repositoryInput.disabled = isBusy || locked;
+  developerSearch.disabled = isBusy || locked || !token;
+  if (developerSearch.disabled) closeDeveloperOptions();
+  renderSelectedDevelopers();
 
   const canSubmit =
     !isBusy &&
@@ -141,30 +250,6 @@ function updateFormState() {
     saveButton.textContent = "Сохранить проект";
     publishButton.textContent = "Опубликовать проект";
   }
-}
-
-function renderAuthor() {
-  selectedDevelopers.replaceChildren();
-
-  const item = document.createElement("div");
-  item.className = "selected-developer";
-
-  const avatar = document.createElement("div");
-  avatar.className = "selected-developer__avatar";
-  avatar.textContent = "?";
-
-  const info = document.createElement("div");
-  info.className = "selected-developer__info";
-
-  const name = document.createElement("strong");
-  name.textContent = `Разработчик #${currentUserId}`;
-
-  const role = document.createElement("span");
-  role.textContent = "Автор проекта";
-
-  info.append(name, role);
-  item.append(avatar, info);
-  selectedDevelopers.append(item);
 }
 
 function savePending() {
@@ -297,7 +382,7 @@ async function createProject() {
         name: projectNameInput.value.trim(),
         repositoryUrl: repositoryInput.value.trim(),
 
-        developerIds: [],
+        developerIds: Array.from(selectedDeveloperMap.keys()),
       },
       projectId: null,
     };
@@ -435,7 +520,7 @@ if (!token) {
   saveButton.disabled = true;
   publishButton.disabled = true;
 } else {
-  renderAuthor();
   restorePending();
+  renderAuthor();
   updateFormState();
 }
