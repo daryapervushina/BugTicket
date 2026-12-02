@@ -7,7 +7,8 @@ const FIRST_NAME_KEY = "bugtracker_first_name";
 const LAST_NAME_KEY = "bugtracker_last_name";
 const MUST_CHANGE_KEY = "bugtracker_must_change_password";
 const LOGIN_PAGE = "login.html";
-const PROJECT_PAGE = "project_view.html";
+const PROJECTS_PAGE = "tester_projects.html";
+const PROJECT_PAGE = "tester_project_view.html";
 
 const ROLE_LABELS = {
   Developer: "Разработчик",
@@ -50,8 +51,18 @@ const FIELD_ERROR_TEXTS = {
   deadline: "Проверьте дедлайн.",
 };
 
-const projectId = new URLSearchParams(window.location.search).get("projectId");
+const urlParams = new URLSearchParams(window.location.search);
+const projectId = urlParams.get("projectId") || urlParams.get("id");
 
+const brandLink = document.querySelector(".brand");
+const navProjectsLink = document.querySelector(".sidebar__nav .nav-item");
+const backLink = document.querySelector(".back-link");
+const cancelButton = document.querySelector(
+  ".ticket-header__actions .button--secondary",
+);
+const breadcrumbProject = document.querySelector(
+  ".breadcrumbs span:nth-of-type(3)",
+);
 const avatarElement = document.getElementById("profile-avatar");
 const nameElement = document.getElementById("profile-name");
 const emailElement = document.getElementById("profile-email");
@@ -102,6 +113,34 @@ let lastDeadlineError = "";
 
 function redirectToLogin() {
   window.location.href = LOGIN_PAGE;
+}
+
+function getProjectUrl() {
+  if (!projectId) {
+    return PROJECTS_PAGE;
+  }
+
+  return PROJECT_PAGE + "?id=" + encodeURIComponent(projectId);
+}
+
+function initNavigation() {
+  if (brandLink) {
+    brandLink.href = PROJECTS_PAGE;
+  }
+
+  if (navProjectsLink) {
+    navProjectsLink.href = PROJECTS_PAGE;
+  }
+
+  if (backLink) {
+    backLink.href = getProjectUrl();
+  }
+
+  if (cancelButton) {
+    cancelButton.addEventListener("click", () => {
+      window.location.href = getProjectUrl();
+    });
+  }
 }
 
 function fillProfile() {
@@ -171,6 +210,43 @@ async function loadCurrentUser() {
     }
 
     fillProfile();
+  } catch (error) {
+    return;
+  }
+}
+
+async function loadProject() {
+  if (!projectId || !breadcrumbProject) {
+    return;
+  }
+
+  const token = localStorage.getItem(TOKEN_KEY);
+
+  try {
+    const response = await fetch(
+      API_BASE_URL + "/api/projects/" + encodeURIComponent(projectId),
+      {
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+      },
+    );
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      return;
+    }
+
+    const project = await response.json();
+    const projectName = project.name || project.title || "";
+
+    if (projectName) {
+      breadcrumbProject.textContent = projectName;
+    }
   } catch (error) {
     return;
   }
@@ -650,8 +726,7 @@ async function saveTicket() {
     }
 
     succeeded = true;
-    window.location.href =
-      PROJECT_PAGE + "?id=" + encodeURIComponent(projectId);
+    window.location.href = getProjectUrl();
   } catch (error) {
     showSaveError(NETWORK_ERROR_TEXT);
   } finally {
@@ -665,8 +740,10 @@ async function saveTicket() {
 if (!localStorage.getItem(TOKEN_KEY)) {
   redirectToLogin();
 } else {
+  initNavigation();
   fillProfile();
   loadCurrentUser();
+  loadProject();
   loadDevelopers();
   logoutButton.addEventListener("click", logout);
   ticketForm.addEventListener("submit", (event) => event.preventDefault());
