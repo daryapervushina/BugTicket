@@ -17,7 +17,9 @@
     <link rel="stylesheet" href="../css/ticket-create.css" />
     <link rel="stylesheet" href="../css/deadline-picker.css" />
   </head>
-  <body>
+  <body data-required-role="Tester">
+    <script src="../js/role-guard.js"></script>
+
     <div class="app-layout">
       <aside class="sidebar">
         <a class="brand" href="#">
@@ -537,6 +539,7 @@
       </div>
     </div>
 
+    <script src="../js/sidebar.js"></script>
     <script src="../js/ticket-create.js"></script>
     <script src="../js/deadline-picker.js"></script>
   </body>
