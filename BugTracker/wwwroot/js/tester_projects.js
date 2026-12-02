@@ -204,7 +204,7 @@ function createProjectCard(project) {
   repository.className = "project-card__repository";
 
   repository.href =
-    `project_view.html?id=${encodeURIComponent(project.id)}`;
+    `tester_project_view.html?id=${encodeURIComponent(project.id)}`;
 
   repository.textContent = formatRepository(
     project.repositoryUrl,

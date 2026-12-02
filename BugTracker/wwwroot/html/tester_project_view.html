@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Проект — BugTracker</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/variables.css" />
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/components.css" />
+    <link rel="stylesheet" href="../css/tester_project_view.css" />
+  </head>
+
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar">
+        <a class="brand" href="tester_projects.html">
+          <span class="brand__logo">B</span>
+          <span>BugTracker</span>
+        </a>
+
+        <nav class="sidebar__nav">
+          <p class="sidebar__caption">Меню</p>
+
+          <a
+            class="nav-item nav-item--active"
+            href="tester_projects.html"
+          >
+            <img src="../assets/icons/folder.svg" alt="" />
+            <span>Список проектов</span>
+          </a>
+        </nav>
+
+        <div class="sidebar__profile">
+          <div class="avatar" id="profile-avatar">?</div>
+
+          <div class="profile-info">
+            <strong id="profile-name">Пользователь</strong>
+            <span id="profile-email"></span>
+            <span class="profile-role">Роль: Тестировщик</span>
+          </div>
+
+          <div class="profile-actions">
+            <button
+              class="logout-button"
+              id="logout-button"
+              type="button"
+            >
+              <img src="../assets/icons/log-out.svg" alt="" />
+              <span>Выйти</span>
+            </button>
+
+            <a class="change-role" id="change-role" href="#">
+              Сменить роль
+            </a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="content-area">
+        <header class="topbar">
+          <div class="breadcrumbs">
+            <a href="tester_projects.html">Список проектов</a>
+            <span>/</span>
+            <strong id="breadcrumb-name">Загрузка проекта…</strong>
+          </div>
+
+          <button
+            class="notification-button"
+            type="button"
+            aria-label="Уведомления"
+          >
+            <img src="../assets/icons/bell.svg" alt="" />
+          </button>
+        </header>
+
+        <main class="tester-project-page">
+          <div class="tester-project-header">
+            <div class="tester-project-heading">
+              <h1 id="project-name">Загрузка проекта…</h1>
+
+              <a
+                id="repository-link"
+                class="tester-project-repository"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+              ></a>
+            </div>
+
+            <div class="tester-project-check">
+              <span id="project-check-status" class="chip chip--danger">
+                Проект не проверен
+              </span>
+
+              <button
+                id="mark-checked"
+                class="button button--secondary"
+                type="button"
+                disabled
+              >
+                Отметить проект проверенным
+              </button>
+            </div>
+          </div>
+
+          <p id="page-message" role="status" aria-live="polite"></p>
+
+          <section class="tester-tickets">
+            <div class="tester-tickets-header">
+              <h2>Тикеты проекта</h2>
+
+              <button
+                id="create-ticket"
+                class="button button--primary"
+                type="button"
+                disabled
+              >
+                + Создать тикет бага
+              </button>
+            </div>
+
+            <div class="tester-ticket-filters">
+              <div class="tester-ticket-search">
+                <img src="../assets/icons/loupe.svg" alt="" />
+
+                <input
+                  id="ticket-search"
+                  class="filter-control"
+                  type="search"
+                  placeholder="Поиск по названию или №"
+                  aria-label="Поиск по названию или номеру"
+                />
+              </div>
+
+              <select
+                id="status-filter"
+                class="filter-control filter-select"
+                aria-label="Статус бага"
+              >
+                <option value="all">Статус бага: все</option>
+                <option value="NotFixed">Не исправлен</option>
+                <option value="InProgress">В разработке</option>
+                <option value="Fixed">Исправлен</option>
+              </select>
+
+              <select
+                id="priority-filter"
+                class="filter-control filter-select"
+                aria-label="Приоритет"
+              >
+                <option value="all">Приоритет: все</option>
+                <option value="High">Высокий</option>
+                <option value="Medium">Средний</option>
+                <option value="Low">Низкий</option>
+              </select>
+
+              <label class="filter-checkbox">
+                <input id="hide-closed" type="checkbox" />
+                Скрыть закрытые
+              </label>
+            </div>
+
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>№</th>
+                    <th>Название</th>
+                    <th>Статус бага</th>
+                    <th>Статус проверки</th>
+                    <th>
+                      <button
+                        class="priority-sort"
+                        id="priority-sort"
+                        type="button"
+                      >
+                        Приоритет <span id="sort-icon">↓</span>
+                      </button>
+                    </th>
+                    <th>Ответственный</th>
+                    <th>Дедлайн</th>
+                  </tr>
+                </thead>
+
+                <tbody id="tickets-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script src="../js/tester_project_view.js"></script>
+  </body>
+</html>
