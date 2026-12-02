@@ -1,0 +1,149 @@
+.tester-project-page {
+  max-width: 1260px;
+  padding: 32px 40px;
+}
+
+.tester-project-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.tester-project-heading {
+  min-width: 0;
+}
+
+.tester-project-heading h1 {
+  margin: 0;
+  font-size: var(--font-size-28);
+  line-height: 1.25;
+}
+
+.tester-project-repository {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.tester-project-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.tester-project-check .button,
+.tester-tickets-header .button {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+#page-message:not(:empty) {
+  margin-top: 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.tester-tickets {
+  margin-top: 32px;
+}
+
+.tester-tickets-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.tester-tickets-header h2 {
+  margin: 0;
+  font-size: var(--font-size-20);
+}
+
+.tester-ticket-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.tester-ticket-search {
+  position: relative;
+  width: 280px;
+}
+
+.tester-ticket-search img {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.tester-ticket-search .filter-control {
+  width: 100%;
+  padding-left: 36px;
+}
+
+.priority-sort {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.priority-sort:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 3px;
+}
+
+.notification-button[hidden],
+.tester-project-repository[hidden] {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .tester-project-header {
+    flex-direction: column;
+  }
+
+  .tester-project-check {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .tester-project-page {
+    padding: 24px 20px;
+  }
+
+  .tester-tickets-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tester-ticket-filters,
+  .tester-ticket-search,
+  .tester-ticket-filters .filter-select {
+    width: 100%;
+  }
+
+  .data-table-wrap {
+    overflow-x: auto;
+  }
+
+  .data-table {
+    min-width: 800px;
+  }
+}
