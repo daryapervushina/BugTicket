@@ -36,6 +36,14 @@ const FIELD_ERROR_TEXTS = {
   deadline: "Проверьте дедлайн.",
 };
 
+const DETAIL_TEXTS = {
+  "Tickets can only be created in published projects.":
+    "Проект ещё не опубликован. Тикеты можно создавать только в опубликованных проектах.",
+  "Deadline must be in the future.": "Дедлайн должен быть в будущем.",
+  "The assignee must be an active developer of this project.":
+    "Ответственный должен быть активным разработчиком этого проекта.",
+};
+
 const urlParams = new URLSearchParams(window.location.search);
 const projectId = urlParams.get("projectId") || urlParams.get("id");
 
@@ -535,9 +543,18 @@ async function getFieldErrorText(response) {
   }
 }
 
+async function getDetailText(response) {
+  try {
+    const data = await response.json();
+    return DETAIL_TEXTS[data.detail] || "";
+  } catch (error) {
+    return "";
+  }
+}
+
 async function readSaveError(response) {
   if (response.status === 403) {
-    return FORBIDDEN_TEXT;
+    return (await getDetailText(response)) || FORBIDDEN_TEXT;
   }
 
   if (response.status === 404) {
@@ -553,7 +570,7 @@ async function readSaveError(response) {
   }
 
   if (response.status === 422) {
-    return BAD_DATA_TEXT;
+    return (await getDetailText(response)) || BAD_DATA_TEXT;
   }
 
   return SERVER_ERROR_TEXT;
