@@ -9,7 +9,7 @@ namespace BugTracker.DTOs.Tickets
         [Required, StringLength(100)]
         public string Title { get; set; } = string.Empty;
 
-        public string Description { get; set; } = string.Empty;
+        public string? Description { get; set; }
 
         [Required]
         public string Steps { get; set; } = string.Empty;

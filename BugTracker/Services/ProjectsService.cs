@@ -72,7 +72,8 @@ namespace BugTracker.Services
                     Id = project.Id,
                     Name = project.Name,
                     RepositoryUrl = project.RepositoryUrl,
-                    PublishedAt = project.PublishedAt
+                    PublishedAt = project.PublishedAt,
+                    OpenTicketsCount = project.Tickets.Count(ticket => ticket.ReviewStatus != ReviewStatus.Fixed)
                 })
                 .ToListAsync();
         }
