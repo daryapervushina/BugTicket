@@ -86,14 +86,17 @@
                 type="button"
                 class="button button--primary"
                 id="save-ticket-btn"
-                disabled
               >
                 Сохранить тикет
               </button>
             </div>
           </div>
 
-          <div class="banner banner--danger ticket-banner" id="ticket-banner">
+          <div
+            class="banner banner--danger ticket-banner"
+            id="ticket-banner"
+            hidden
+          >
             <img
               class="banner__icon"
               src="../assets/icons/info-error.svg"
@@ -112,7 +115,7 @@
             <form class="ticket-form" novalidate>
               <h2 class="ticket-form__title">Описание бага</h2>
 
-              <div class="input-field input-field--error" id="title-field">
+              <div class="input-field" id="title-field">
                 <label class="input-field__label" for="ticket-title"
                   >Название тикета *</label
                 >
@@ -123,7 +126,7 @@
                   name="title"
                   placeholder="Название тикета"
                 />
-                <span class="input-field__error" id="title-error"
+                <span class="input-field__error" id="title-error" hidden
                   >Обязательное поле</span
                 >
               </div>
@@ -139,7 +142,7 @@
                 ></textarea>
               </div>
 
-              <div class="input-field input-field--error" id="steps-field">
+              <div class="input-field" id="steps-field">
                 <label class="input-field__label" for="ticket-steps"
                   >Шаги воспроизведения *</label
                 >
@@ -149,7 +152,7 @@
                   name="steps"
                   placeholder="Опишите по шагам, как воспроизвести баг, и что ожидалось"
                 ></textarea>
-                <span class="input-field__error" id="steps-error"
+                <span class="input-field__error" id="steps-error" hidden
                   >Обязательное поле</span
                 >
               </div>
@@ -157,7 +160,7 @@
               <div class="input-field">
                 <span class="input-field__label">Логи / скриншоты *</span>
                 <div class="ticket-files" id="ticket-files-list">
-                  <label class="add-file add-file--error" id="ticket-add-file">
+                  <label class="add-file" id="ticket-add-file">
                     <input
                       type="file"
                       id="ticket-files"
@@ -170,7 +173,10 @@
                   </label>
                 </div>
                 <div class="ticket-files__messages">
-                  <span class="input-field__error" id="ticket-files-error"
+                  <span
+                    class="input-field__error"
+                    id="ticket-files-error"
+                    hidden
                     >Приложите хотя бы один файл</span
                   >
                   <span class="input-field__hint"

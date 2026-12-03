@@ -1,7 +1,8 @@
 const API_BASE_URL = "";
 const TOKEN_KEY = "bugtracker_token";
 const LOGIN_PAGE = "login.html";
-const PROJECT_PAGE = "project_view.html";
+const PROJECTS_PAGE = "tester_projects.html";
+const PROJECT_PAGE = "tester_project_view.html";
 
 const PRIORITY_VALUES = {
   high: "High",
@@ -35,8 +36,18 @@ const FIELD_ERROR_TEXTS = {
   deadline: "Проверьте дедлайн.",
 };
 
-const projectId = new URLSearchParams(window.location.search).get("projectId");
+const urlParams = new URLSearchParams(window.location.search);
+const projectId = urlParams.get("projectId") || urlParams.get("id");
 
+const brandLink = document.querySelector(".brand");
+const navProjectsLink = document.querySelector(".sidebar__nav .nav-item");
+const backLink = document.querySelector(".back-link");
+const cancelButton = document.querySelector(
+  ".ticket-header__actions .button--secondary",
+);
+const breadcrumbProject = document.querySelector(
+  ".breadcrumbs span:nth-of-type(3)",
+);
 const saveButton = document.getElementById("save-ticket-btn");
 const ticketForm = document.querySelector(".ticket-form");
 const ticketBanner = document.getElementById("ticket-banner");
@@ -76,6 +87,7 @@ const entries = [];
 let rejectedMessage = "";
 let viewerIndex = 0;
 let saving = false;
+let submitAttempted = false;
 
 function redirectToLogin() {
   window.location.href = LOGIN_PAGE;
@@ -83,6 +95,71 @@ function redirectToLogin() {
 
 function logout() {
   window.BugTracker.logout();
+}
+
+function getProjectUrl() {
+  if (!projectId) {
+    return PROJECTS_PAGE;
+  }
+
+  return PROJECT_PAGE + "?id=" + encodeURIComponent(projectId);
+}
+
+function initNavigation() {
+  if (brandLink) {
+    brandLink.href = PROJECTS_PAGE;
+  }
+
+  if (navProjectsLink) {
+    navProjectsLink.href = PROJECTS_PAGE;
+  }
+
+  if (backLink) {
+    backLink.href = getProjectUrl();
+  }
+
+  if (cancelButton) {
+    cancelButton.addEventListener("click", () => {
+      window.location.href = getProjectUrl();
+    });
+  }
+}
+
+async function loadProject() {
+  if (!projectId || !breadcrumbProject) {
+    return;
+  }
+
+  const token = localStorage.getItem(TOKEN_KEY);
+
+  try {
+    const response = await fetch(
+      API_BASE_URL + "/api/projects/" + encodeURIComponent(projectId),
+      {
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+      },
+    );
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      return;
+    }
+
+    const project = await response.json();
+    const projectName = project.name || project.title || "";
+
+    if (projectName) {
+      breadcrumbProject.textContent = projectName;
+    }
+  } catch (error) {
+    return;
+  }
 }
 
 function createAssigneeOption(developer) {
@@ -161,6 +238,10 @@ function showSaveError(message) {
 }
 
 function updateFormState() {
+  if (!submitAttempted) {
+    return;
+  }
+
   const valid = isFormValid();
   resetBanner();
   ticketBanner.hidden = valid;
@@ -168,11 +249,19 @@ function updateFormState() {
 }
 
 function updateTitleState() {
+  if (!submitAttempted) {
+    return;
+  }
+
   setFieldError(titleField, titleError, titleInput.value.trim() === "");
   updateFormState();
 }
 
 function updateStepsState() {
+  if (!submitAttempted) {
+    return;
+  }
+
   setFieldError(stepsField, stepsError, stepsInput.value.trim() === "");
   updateFormState();
 }
@@ -239,17 +328,25 @@ function downloadEntry(entry) {
 
 function updateFilesState() {
   const hasFiles = entries.length > 0;
-  addFileButton.classList.toggle("add-file--error", !hasFiles);
+  const showEmptyError = submitAttempted && !hasFiles;
+  addFileButton.classList.toggle("add-file--error", showEmptyError);
 
   if (rejectedMessage) {
     filesError.textContent = rejectedMessage;
     filesError.hidden = false;
   } else {
     filesError.textContent = DEFAULT_FILES_ERROR;
-    filesError.hidden = hasFiles;
+    filesError.hidden = !showEmptyError;
   }
 
   updateFormState();
+}
+
+function showValidationErrors() {
+  submitAttempted = true;
+  setFieldError(titleField, titleError, titleInput.value.trim() === "");
+  setFieldError(stepsField, stepsError, stepsInput.value.trim() === "");
+  updateFilesState();
 }
 
 function renderViewer() {
@@ -463,7 +560,12 @@ async function readSaveError(response) {
 }
 
 async function saveTicket() {
-  if (saving || !isFormValid()) {
+  if (saving) {
+    return;
+  }
+
+  if (!isFormValid()) {
+    showValidationErrors();
     return;
   }
 
@@ -476,7 +578,9 @@ async function saveTicket() {
   let succeeded = false;
 
   saving = true;
-  updateFormState();
+  saveButton.disabled = true;
+  resetBanner();
+  ticketBanner.hidden = true;
 
   try {
     const response = await fetch(
@@ -504,14 +608,13 @@ async function saveTicket() {
     }
 
     succeeded = true;
-    window.location.href =
-      PROJECT_PAGE + "?id=" + encodeURIComponent(projectId);
+    window.location.href = getProjectUrl();
   } catch (error) {
     showSaveError(NETWORK_ERROR_TEXT);
   } finally {
     if (!succeeded) {
       saving = false;
-      saveButton.disabled = !isFormValid();
+      saveButton.disabled = false;
     }
   }
 }
@@ -519,7 +622,14 @@ async function saveTicket() {
 if (!localStorage.getItem(TOKEN_KEY)) {
   redirectToLogin();
 } else {
+  initNavigation();
+  loadProject();
   loadDevelopers();
+  ticketBanner.hidden = true;
+  saveButton.disabled = false;
+  setFieldError(titleField, titleError, false);
+  setFieldError(stepsField, stepsError, false);
+  updateFilesState();
   ticketForm.addEventListener("submit", (event) => event.preventDefault());
   saveButton.addEventListener("click", saveTicket);
   titleInput.addEventListener("input", updateTitleState);
