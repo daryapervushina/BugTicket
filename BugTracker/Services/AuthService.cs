@@ -24,9 +24,48 @@ namespace BugTracker.Services
         public async Task<UserResponse> RegisterAsync(RegisterRequest request)
         {
             var email = request.Email.Trim();
-            if (await _db.Users.AnyAsync(user => user.Email == email))
+            var existing = await _db.Users.Include(user => user.Roles)
+                .SingleOrDefaultAsync(user => user.Email == email);
+
+            if (existing != null)
             {
-                throw new ConflictException("Email is already registered.");
+                if (_passwordHasher.VerifyHashedPassword(existing, existing.PasswordHash, request.Password)
+                    == PasswordVerificationResult.Failed)
+                {
+                    throw new InvalidCredentialsException("Invalid email or password.");
+                }
+
+                if (!string.Equals(existing.FirstName.Trim(), request.FirstName.Trim(), StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(existing.LastName.Trim(), request.LastName.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ValidationException("First name and last name must match the existing account.");
+                }
+
+                if (existing.Roles.Any(role => role.Role == Role.Developer))
+                {
+                    throw new ConflictException("The developer role is already assigned.");
+                }
+                if (!existing.Roles.Any(role => role.Role == Role.Tester))
+                {
+                    throw new ConflictException("This email belongs to another account.");
+                }
+                if (existing.MustChangePassword)
+                {
+                    throw new ForbiddenException("Change the temporary password before adding the developer role.");
+                }
+
+                existing.Roles.Add(new UserRole { Role = Role.Developer });
+                try
+                {
+                    await _db.SaveChangesAsync();
+                }
+                catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+                    { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_UserRoles" })
+                {
+                    throw new ConflictException("The developer role is already assigned.");
+                }
+
+                return new UserResponse(existing.Id, existing.FirstName, existing.LastName, existing.Email);
             }
 
             var user = new User
