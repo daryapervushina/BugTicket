@@ -35,7 +35,7 @@ namespace BugTracker.Services
 
             return await query.OrderBy(user => user.LastName).ThenBy(user => user.FirstName)
                 .ThenBy(user => user.Id)
-                .Select(user => new DeveloperResponse(user.Id, user.FirstName, user.LastName))
+                .Select(user => new DeveloperResponse(user.Id, user.FirstName, user.LastName, user.Email))
                 .ToListAsync();
         }
 

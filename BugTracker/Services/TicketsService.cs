@@ -4,8 +4,6 @@ using BugTracker.DTOs.Tickets;
 using BugTracker.Models;
 using BugTracker.Models.Enums;
 using Microsoft.EntityFrameworkCore;
-using BugTracker.Models;
-using BugTracker.Models.Enums;
 
 namespace BugTracker.Services
 {
@@ -70,7 +68,7 @@ namespace BugTracker.Services
                 AuthorId = userId,
                 AssigneeId = request.AssigneeId,
                 Title = request.Title.Trim(),
-                Description = request.Description.Trim(),
+                Description = request.Description?.Trim() ?? string.Empty,
                 Steps = request.Steps.Trim(),
                 BugStatus = BugStatus.NotFixed,
                 ReviewStatus = ReviewStatus.NotFixed,
@@ -350,6 +348,8 @@ namespace BugTracker.Services
                 .SingleOrDefaultAsync()
                 ?? throw new NotFoundException("Ticket not found.");
 
+            var notifications = new List<Notification>();
+
             await using var transaction = await _db.Database.BeginTransactionAsync();
 
             var projects = await _db.Projects
@@ -416,10 +416,28 @@ namespace BugTracker.Services
                     Details = string.Join("\n", changes),
                     CreatedAt = DateTimeOffset.UtcNow
                 });
+                if (statusChanged && request.BugStatus == BugStatus.Fixed)
+                {
+                    var notification = new Notification
+                    {
+                        UserId = ticket.AuthorId,
+                        Role = Role.Tester,
+                        Type = NotificationType.TicketFixed,
+                        ProjectId = ticket.ProjectId,
+                        ProjectName = project.Name,
+                        TicketId = ticket.Id,
+                        TicketTitle = ticket.Title,
+                        CreatedAt = DateTimeOffset.UtcNow
+                    };
+                    notifications.Add(notification);
+                    _db.Notifications.Add(notification);
+                }
+
                 await _db.SaveChangesAsync();
             }
 
             await transaction.CommitAsync();
+            await _publisher.PublishAsync(notifications);
         }
 
         public Task ConfirmAsync(int ticketId, int userId)
