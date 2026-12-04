@@ -1,39 +1,100 @@
-const statusSelect = document.getElementById("status-select");
-const statusTrigger = statusSelect.querySelector(".custom-select__trigger");
-const statusText = document.getElementById("status-text");
-const statusOptions = statusSelect.querySelectorAll(".custom-select__option");
-const headerStatus = document.getElementById("header-status");
-const saveButton = document.getElementById("save-ticket");
+(function () {
+  const heading = document.querySelector(".ticket-heading");
+  const headerStatus = document.getElementById("header-status");
+  const headerReview = document.getElementById("header-review");
+  const abandonButton = document.getElementById("abandon");
+  const statusSelect = document.getElementById("status-select");
 
-function updateStatus(status) {
-  statusText.textContent = status;
-  headerStatus.textContent = status;
-  headerStatus.className = "chip";
+  if (
+    !heading ||
+    !headerStatus ||
+    !headerReview ||
+    !abandonButton ||
+    !statusSelect
+  ) {
+    return;
+  }
 
-  if (status === "Исправлен") {
-    headerStatus.classList.add("chip--success");
+  const banner = document.createElement("section");
+
+  banner.className = "info-banner";
+  banner.hidden = true;
+
+  const icon = document.createElement("img");
+
+  icon.className = "info-banner__icon";
+  icon.src = "../assets/icons/i.svg";
+  icon.alt = "";
+
+  const content = document.createElement("div");
+  content.className = "info-banner__content";
+
+  const title = document.createElement("strong");
+  title.textContent = "Ожидает проверки тестировщиком";
+
+  const text = document.createElement("span");
+  text.textContent =
+    "После проверки тикет будет закрыт или возвращён на доработку.";
+
+  content.append(title, text);
+  banner.append(icon, content);
+
+  const message = document.getElementById("message");
+
+  if (message) {
+    message.insertAdjacentElement("afterend", banner);
   } else {
-    headerStatus.classList.add("chip--warning");
+    heading.insertAdjacentElement("afterend", banner);
   }
-}
 
-statusTrigger.addEventListener("click", () => {
-  statusSelect.classList.toggle("is-open");
-});
+  const notFixedButton = statusSelect.querySelector(
+    '.status-option[data-value="NotFixed"]',
+  );
 
-statusOptions.forEach((option) => {
-  option.addEventListener("click", () => {
-    updateStatus(option.dataset.value);
-    statusSelect.classList.remove("is-open");
+  if (notFixedButton) {
+    notFixedButton.remove();
+  }
+
+  const notFixedOption = statusSelect.querySelector(
+    'option[value="NotFixed"]',
+  );
+
+  if (notFixedOption) {
+    notFixedOption.remove();
+  }
+
+  function updatePendingState() {
+    const bugStatus = headerStatus.textContent.trim();
+    const reviewStatus = headerReview.textContent.trim();
+
+    const isPending =
+      bugStatus === "Исправлен" &&
+      reviewStatus === "Не исправлен";
+
+    banner.hidden = !isPending;
+
+    abandonButton.style.display = isPending ? "none" : "";
+  }
+
+  const observer = new MutationObserver(updatePendingState);
+
+  observer.observe(headerStatus, {
+    childList: true,
+    characterData: true,
+    subtree: true,
   });
-});
 
-document.addEventListener("click", (event) => {
-  if (!statusSelect.contains(event.target)) {
-    statusSelect.classList.remove("is-open");
-  }
-});
+  observer.observe(headerReview, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
 
-saveButton.addEventListener("click", () => {
-  saveButton.textContent = "Сохранено";
-});
+  window.addEventListener(
+    "pagehide",
+    () => observer.disconnect(),
+    { once: true },
+  );
+
+  updatePendingState();
+})();

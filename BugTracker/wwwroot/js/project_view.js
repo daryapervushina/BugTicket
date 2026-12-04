@@ -925,7 +925,12 @@ function renderTickets() {
     ticket.bugStatus === "InProgress" &&
     ticket.reviewStatus !== "Fixed";
 
-  if (canTake || isMyInProgress) {
+  const isMyPendingReview =
+    isMyTicket &&
+    ticket.bugStatus === "Fixed" &&
+    ticket.reviewStatus === "NotFixed";
+
+  if (canTake || isMyInProgress || isMyPendingReview) {
     const link = document.createElement("a");
 
     link.className = "data-table__link";
@@ -933,7 +938,9 @@ function renderTickets() {
 
     const page = canTake
       ? "ticket_view_noInCharge.html"
-      : "ticket_in_progress.html";
+      : isMyPendingReview
+        ? "ticket_pending_review.html"
+        : "ticket_in_progress.html";
 
     link.href = `${page}?id=${encodeURIComponent(ticket.id)}`;
 
