@@ -73,7 +73,14 @@ async function searchDevelopers() {
         onDevelopersChanged();
         renderSelectedDevelopers();
       });
-      label.append(checkbox, document.createTextNode(` ${developerName(user)}`));
+      const developerText = user.email
+        ? `${developerName(user)} · ${user.email}`
+        : developerName(user);
+
+      label.append(
+        checkbox,
+        document.createTextNode(` ${developerText}`),
+      );
       developerOptions.append(label);
     }
   } catch (error) {
@@ -109,7 +116,7 @@ function renderSelectedDevelopers() {
     const name = document.createElement("strong");
     name.textContent = developerName(user);
     const role = document.createElement("span");
-    role.textContent = id === currentUserId ? "вы, автор проекта" : "Разработчик";
+    role.textContent = id === currentUserId ? "вы, автор проекта" : user.email || "";
     info.append(name, role);
     item.append(avatar, info);
     if (id !== currentUserId && canChooseDevelopers()) {

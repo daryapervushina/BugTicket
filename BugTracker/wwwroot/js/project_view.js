@@ -106,7 +106,14 @@ async function searchDevelopers() {
         onDevelopersChanged();
         renderSelectedDevelopers();
       });
-      label.append(checkbox, document.createTextNode(` ${developerName(user)}`));
+      const developerText = user.email
+        ? `${developerName(user)} · ${user.email}`
+        : developerName(user);
+
+      label.append(
+        checkbox,
+        document.createTextNode(` ${developerText}`),
+      );
       developerOptions.append(label);
     }
   } catch (error) {
