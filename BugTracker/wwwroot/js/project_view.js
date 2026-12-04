@@ -910,9 +910,27 @@ function renderTickets() {
       "data-table__number",
     );
 
-    const titleCell = document.createElement("td");
+   const titleCell = document.createElement("td");
+
+  if (
+    !ticket.assignee &&
+    ticket.bugStatus === "NotFixed" &&
+    ticket.reviewStatus !== "Fixed"
+  ) {
+    const link = document.createElement("a");
+
+    link.className = "data-table__link";
+    link.href =
+      `ticket_view_noInCharge.html?id=${encodeURIComponent(ticket.id)}`;
+
+    link.textContent = ticket.title || "Без названия";
+
+    titleCell.append(link);
+  } else {
     titleCell.textContent = ticket.title || "Без названия";
-    row.append(titleCell);
+  }
+
+  row.append(titleCell);
 
     addChipCell(
       row,

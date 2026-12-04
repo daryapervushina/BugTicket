@@ -228,3 +228,180 @@
   color: var(--text-secondary);
   opacity: 1;
 }
+
+#ticket-description,
+#ticket-steps {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#ticket-message:not(:empty) {
+  margin: 12px 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.ticket-attachments-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.ticket-attachment-button {
+  display: flex;
+  width: 128px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ticket-attachment-button__preview {
+  display: grid;
+  width: 128px;
+  height: 84px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--background-subtle);
+}
+
+.ticket-attachment-button__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ticket-attachment-button__name {
+  max-width: 128px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#parameter-links a {
+  display: block;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+#assignment-banner[hidden] {
+  display: none;
+}
+
+.ticket-layout {
+  align-items: start;
+}
+
+.ticket-description,
+.ticket-params {
+  min-width: 0;
+}
+
+.parameter > .chip {
+  align-self: flex-start;
+}
+
+.ticket-attachment-button__preview {
+  background: var(--background-surface);
+}
+
+.ticket-attachment-button__preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.attachment-viewer[hidden] {
+  display: none;
+}
+
+.attachment-viewer {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0b101b;
+  color: #fff;
+}
+
+.attachment-viewer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.attachment-viewer__info {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-viewer__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.attachment-viewer__download,
+.attachment-viewer__close {
+  padding: 8px 12px;
+  border: 1px solid #fff;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.attachment-viewer__close {
+  border-color: transparent;
+  font-size: 20px;
+}
+
+.attachment-viewer__stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 24px 40px;
+}
+
+.attachment-viewer__image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.attachment-viewer__text {
+  width: min(900px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.attachment-viewer__image[hidden],
+.attachment-viewer__text[hidden] {
+  display: none;
+}
