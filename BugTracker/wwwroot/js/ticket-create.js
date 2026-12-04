@@ -409,17 +409,32 @@ function removeEntry(entry) {
 
 function createTile(entry) {
   const tile = document.createElement("div");
-  tile.className = "ticket-file";
+  tile.className = entry.isImage
+    ? "ticket-file"
+    : "ticket-file ticket-file--text";
 
   const openButton = document.createElement("button");
   openButton.type = "button";
   openButton.className = "ticket-file__open";
   openButton.title = entry.file.name;
 
-  const fileName = document.createElement("span");
-  fileName.className = "ticket-file__name";
-  fileName.textContent = entry.file.name;
-  openButton.appendChild(fileName);
+  if (entry.isImage) {
+    const preview = document.createElement("img");
+    preview.className = "ticket-file__preview";
+    preview.src = entry.url;
+    preview.alt = "";
+    openButton.appendChild(preview);
+  } else {
+    const icon = document.createElement("span");
+    icon.className = "ticket-file__icon";
+    icon.setAttribute("aria-hidden", "true");
+
+    const type = document.createElement("span");
+    type.className = "ticket-file__type";
+    type.textContent = getExtension(entry.file).toUpperCase();
+
+    openButton.append(icon, type);
+  }
 
   openButton.addEventListener("click", () => {
     if (entry.isImage) {
@@ -429,14 +444,23 @@ function createTile(entry) {
     }
   });
 
+  const removeIcon = document.createElement("img");
+  removeIcon.src = "../assets/icons/close.svg";
+  removeIcon.alt = "";
+
   const removeButton = document.createElement("button");
   removeButton.type = "button";
   removeButton.className = "ticket-file__remove";
   removeButton.setAttribute("aria-label", "Удалить файл");
-  removeButton.innerHTML = '<img src="../assets/icons/close.svg" alt="" />';
+  removeButton.appendChild(removeIcon);
   removeButton.addEventListener("click", () => removeEntry(entry));
 
-  tile.append(openButton, removeButton);
+  const fileName = document.createElement("span");
+  fileName.className = "ticket-file__name";
+  fileName.textContent = entry.file.name;
+  fileName.title = entry.file.name;
+
+  tile.append(openButton, removeButton, fileName);
   return tile;
 }
 

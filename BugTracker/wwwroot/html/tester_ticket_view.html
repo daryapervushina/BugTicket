@@ -149,57 +149,6 @@
               <div class="input-field">
                 <span class="input-field__label">Логи / скриншоты *</span>
                 <div class="ticket-files" id="ticket-files-list">
-                  <div class="ticket-file">
-                    <button
-                      type="button"
-                      class="ticket-file__open"
-                      title="confirm_button.png"
-                    >
-                      <span class="ticket-file__name">confirm_button.png</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="ticket-file__remove"
-                      aria-label="Удалить файл"
-                    >
-                      <img src="../assets/icons/close.svg" alt="" />
-                    </button>
-                  </div>
-
-                  <div class="ticket-file">
-                    <button
-                      type="button"
-                      class="ticket-file__open"
-                      title="devtools_500.png"
-                    >
-                      <span class="ticket-file__name">devtools_500.png</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="ticket-file__remove"
-                      aria-label="Удалить файл"
-                    >
-                      <img src="../assets/icons/close.svg" alt="" />
-                    </button>
-                  </div>
-
-                  <div class="ticket-file">
-                    <button
-                      type="button"
-                      class="ticket-file__open"
-                      title="console_log.txt"
-                    >
-                      <span class="ticket-file__name">console_log.txt</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="ticket-file__remove"
-                      aria-label="Удалить файл"
-                    >
-                      <img src="../assets/icons/close.svg" alt="" />
-                    </button>
-                  </div>
-
                   <label class="add-file" id="ticket-add-file">
                     <input
                       type="file"
@@ -211,6 +160,27 @@
                     <span class="add-file__icon" aria-hidden="true"></span>
                     <span>Добавить файл</span>
                   </label>
+
+                  <div class="ticket-file ticket-file--text">
+                    <button
+                      type="button"
+                      class="ticket-file__open"
+                      title="console_log.txt"
+                    >
+                      <span class="ticket-file__icon" aria-hidden="true"></span>
+                      <span class="ticket-file__type">TXT</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="ticket-file__remove"
+                      aria-label="Удалить файл"
+                    >
+                      <img src="../assets/icons/close.svg" alt="" />
+                    </button>
+                    <span class="ticket-file__name" title="console_log.txt"
+                      >console_log.txt</span
+                    >
+                  </div>
                 </div>
                 <div class="ticket-files__messages">
                   <span
