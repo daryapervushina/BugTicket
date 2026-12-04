@@ -10,6 +10,7 @@ const PRIORITY_VALUES = {
   low: "Low",
 };
 
+const MAX_FILES = 10;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "txt"];
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg"];
@@ -23,6 +24,8 @@ const SERVER_ERROR_TEXT = "Не удалось сохранить тикет. П
 const NETWORK_ERROR_TEXT = "Ошибка сети. Проверьте подключение к серверу.";
 const NO_PROJECT_TEXT =
   "Не указан проект. Откройте создание тикета со страницы проекта.";
+const FILE_NOT_SUPPORTED_TEXT =
+  "Один из файлов не поддерживается. Допустимы PNG, JPG и TXT до 10 МБ, файл не должен быть пустым.";
 
 const FIELD_ERROR_TEXTS = {
   title:
@@ -42,6 +45,7 @@ const DETAIL_TEXTS = {
   "Deadline must be in the future.": "Дедлайн должен быть в будущем.",
   "The assignee must be an active developer of this project.":
     "Ответственный должен быть активным разработчиком этого проекта.",
+  "Attach at least one file.": "Приложите хотя бы один файл.",
 };
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -488,6 +492,11 @@ function addFiles(files) {
       return;
     }
 
+    if (entries.length >= MAX_FILES) {
+      rejected.push(`${file.name} (максимум ${MAX_FILES} файлов)`);
+      return;
+    }
+
     entries.push({
       file,
       url: URL.createObjectURL(file),
@@ -570,7 +579,25 @@ async function getFieldErrorText(response) {
 async function getDetailText(response) {
   try {
     const data = await response.json();
-    return DETAIL_TEXTS[data.detail] || "";
+    const detail = data.detail || "";
+
+    if (DETAIL_TEXTS[detail]) {
+      return DETAIL_TEXTS[detail];
+    }
+
+    const limitMatch = detail.match(
+      /^No more than (\d+) files can be attached\.$/,
+    );
+
+    if (limitMatch) {
+      return `Можно прикрепить не больше ${limitMatch[1]} файлов.`;
+    }
+
+    if (detail.startsWith('File "')) {
+      return FILE_NOT_SUPPORTED_TEXT;
+    }
+
+    return "";
   } catch (error) {
     return "";
   }
