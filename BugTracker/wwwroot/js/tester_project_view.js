@@ -210,7 +210,7 @@ async function loadProfile() {
 
 function updateControls() {
   markCheckedButton.disabled =
-    busy || !token || !project || !project.publishedAt;
+    busy || !token || !project || !project.publishedAt || Boolean(project.checkedAt);
 
   createTicketButton.disabled =
     busy || !token || !project || !project.publishedAt;
@@ -429,7 +429,7 @@ async function loadProject() {
 }
 
 markCheckedButton.addEventListener("click", async () => {
-  if (busy || !project || !token) {
+  if (busy || !project || !token || project.checkedAt) {
     return;
   }
 

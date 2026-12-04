@@ -147,3 +147,34 @@
     min-width: 800px;
   }
 }
+
+.ticket-custom-select {
+  width: 210px;
+}
+
+.ticket-custom-select__trigger {
+  width: 100%;
+}
+
+.ticket-custom-select__trigger img {
+  width: 14px;
+  height: 14px;
+}
+
+.ticket-custom-select__option {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+}
+
+.ticket-custom-select select[hidden] {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .ticket-custom-select {
+    width: 100%;
+  }
+}

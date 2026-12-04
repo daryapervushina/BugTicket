@@ -137,7 +137,13 @@ let developersLoaded = false;
 let developersChanged = false;
 function getAuthorId() { return project?.authorId; }
 function canChooseDevelopers() { return developersLoaded && !isBusy && canEditProject(); }
-function onDevelopersChanged() { developersChanged = true; }
+function onDevelopersChanged() {
+  const savedIds = new Set(project?.developerIds || []);
+  const selectedIds = Array.from(selectedDeveloperMap.keys());
+  developersChanged = selectedIds.length !== savedIds.size ||
+    selectedIds.some((id) => !savedIds.has(id));
+  updateControls();
+}
 function renderSelectedDevelopers() {
   developerList.replaceChildren();
   for (const [id, user] of selectedDeveloperMap) {
@@ -147,7 +153,12 @@ function renderSelectedDevelopers() {
     if (id !== getAuthorId() && canChooseDevelopers()) {
       const button = document.createElement("button"); button.type = "button"; button.className = "developer-chip__remove"; button.textContent = "×";
       button.setAttribute("aria-label", `Удалить ${developerName(user)}`);
-      button.addEventListener("click", () => { if (!canChooseDevelopers()) return; selectedDeveloperMap.delete(id); developersChanged = true; closeDeveloperOptions(); renderSelectedDevelopers(); });
+      button.addEventListener("click", () => {
+        if (!canChooseDevelopers()) return;
+        selectedDeveloperMap.delete(id);
+        closeDeveloperOptions();
+        onDevelopersChanged();
+      });
       chip.append(button);
     }
     developerList.append(chip);
@@ -490,11 +501,17 @@ function canPublishProject() {
   );
 }
 
+function hasProjectChanges() {
+  return Boolean(project) && (
+    projectNameInput.value.trim() !== project.name || developersChanged
+  );
+}
+
 function updateControls() {
   const canEdit = canEditProject();
 
   projectNameInput.disabled = isBusy || !canEdit;
-  saveButton.disabled = isBusy || !canEdit;
+  saveButton.disabled = isBusy || !canEdit || !hasProjectChanges();
   publishButton.disabled = isBusy || !canPublishProject();
   developerSearch.disabled = isBusy || !developersLoaded || !canEditProject();
   if (developerSearch.disabled) closeDeveloperOptions();
@@ -580,10 +597,12 @@ async function loadProject() {
   }
 }
 
+projectNameInput.addEventListener("input", updateControls);
+
 projectForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  if (isBusy || !canEditProject()) {
+  if (isBusy || !canEditProject() || !hasProjectChanges()) {
     return;
   }
 
