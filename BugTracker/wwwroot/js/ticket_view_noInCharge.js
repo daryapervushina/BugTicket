@@ -552,6 +552,7 @@ function renderTicket() {
 
   createdElement.textContent =
     `Тикет создан ${formatDate(ticket.createdAt)} · Автор #${ticket.authorId}`;
+    loadTicketAuthor();
 
   backToProject.href =
     `project_view.html?id=${encodeURIComponent(ticket.projectId)}`;
@@ -658,4 +659,45 @@ if (!token) {
   showMessage("Откройте тикет из проекта.");
 } else {
   loadTicket();
+}
+
+async function loadTicketAuthor() {
+  try {
+    const history = await apiRequest(
+      `/api/tickets/${ticketId}/history`,
+    );
+
+    if (!Array.isArray(history)) {
+      return;
+    }
+
+    const creation = history.find(
+      (item) =>
+        item.type === "Created" &&
+        item.actorId === ticket.authorId,
+    );
+
+    if (!creation) {
+      return;
+    }
+
+    const authorName = [
+      creation.actorFirstName,
+      creation.actorLastName,
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    if (!authorName) {
+      return;
+    }
+
+    metaElement.textContent =
+      `Создан ${formatDate(ticket.createdAt)} · ${authorName}`;
+
+    createdElement.textContent =
+      `Тикет создан ${formatDate(ticket.createdAt)} · Автор: ${authorName}`;
+  } catch (error) {
+    console.error("Не удалось загрузить автора тикета:", error);
+  }
 }
