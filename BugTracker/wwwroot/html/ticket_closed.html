@@ -3,10 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Тикет #11 — BugTracker</title>
+
+    <title>Закрытый тикет — BugTracker</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
@@ -15,14 +17,14 @@
     <link rel="stylesheet" href="../css/variables.css" />
     <link rel="stylesheet" href="../css/base.css" />
     <link rel="stylesheet" href="../css/components.css" />
-    <link rel="stylesheet" href="../css/ticket_in_progress.css" />
+    <link rel="stylesheet" href="../css/notifications.css" />
     <link rel="stylesheet" href="../css/ticket_closed.css" />
   </head>
 
   <body>
     <div class="app-layout">
       <aside class="sidebar">
-        <a class="brand" href="dev_projects.html">
+        <a class="brand" id="brand-link" href="dev_projects.html">
           <span class="brand__logo">B</span>
           <span>BugTracker</span>
         </a>
@@ -30,28 +32,38 @@
         <nav class="sidebar__nav">
           <p class="sidebar__caption">Меню</p>
 
-          <a class="nav-item nav-item--active" href="dev_projects.html">
+          <a
+            class="nav-item nav-item--active"
+            id="projects-link"
+            href="dev_projects.html"
+          >
             <img src="../assets/icons/folder.svg" alt="" />
-            <span>Мои проекты</span>
+            <span id="projects-label">Мои проекты</span>
           </a>
         </nav>
 
         <div class="sidebar__profile">
-          <div class="avatar">ИП</div>
+          <div class="avatar" id="profile-avatar">?</div>
 
           <div class="profile-info">
-            <strong>Иван Петров</strong>
-            <span>i.petrov@stud.tsu.ru</span>
-            <span class="profile-role">Роль: Разработчик</span>
+            <strong id="profile-name">Загрузка…</strong>
+            <span id="profile-email"></span>
+            <span class="profile-role" id="profile-role"></span>
           </div>
 
           <div class="profile-actions">
-            <button class="logout-button" type="button">
+            <button
+              class="logout-button"
+              id="logout-button"
+              type="button"
+            >
               <img src="../assets/icons/log-out.svg" alt="" />
               Выйти
             </button>
 
-            <a class="change-role" href="#">Сменить роль</a>
+            <a class="change-role" id="change-role-link" href="dev_projects.html">
+              Сменить роль
+            </a>
           </div>
         </div>
       </aside>
@@ -59,11 +71,11 @@
       <div class="content-area">
         <header class="topbar">
           <div class="breadcrumbs">
-            <a href="dev_projects.html">Мои проекты</a>
+            <a id="breadcrumb-projects" href="dev_projects.html">Проекты</a>
             <span>/</span>
-            <a href="project_view.html">Интернет-магазин «Ромашка»</a>
+            <a id="breadcrumb-project" href="dev_projects.html">Проект</a>
             <span>/</span>
-            <strong>Тикет #11</strong>
+            <strong id="breadcrumb-ticket">Тикет</strong>
           </div>
 
           <button
@@ -72,103 +84,91 @@
             aria-label="Уведомления"
           >
             <img src="../assets/icons/bell.svg" alt="" />
-            <span class="notification-count">2</span>
           </button>
         </header>
 
-        <main class="ticket-work-page">
-          <a class="back-link" href="project_view.html">
+        <main class="closed-ticket-page">
+          <a
+            class="back-link"
+            id="back-to-project"
+            href="dev_projects.html"
+          >
             <img src="../assets/icons/arrowLeft.svg" alt="" />
             К проекту
           </a>
 
           <div class="ticket-heading">
             <div>
-              <h1>#11 Падает поиск при вводе спецсимволов</h1>
+              <h1 id="ticket-title">Загрузка тикета…</h1>
 
               <div class="ticket-heading__meta">
-                <span>Создан 15.10.2026 10:00 · Анна Смирнова</span>
-                <span class="chip chip--success">Исправлен</span>
-                <span class="chip chip--success-outline">Исправлен</span>
-                <span class="chip chip--danger">Высокий</span>
+                <span id="ticket-meta"></span>
+                <span class="chip" id="header-bug"></span>
+                <span class="chip" id="header-review"></span>
+                <span class="chip" id="header-priority"></span>
               </div>
             </div>
           </div>
 
-          <section class="success-banner">
+          <p id="ticket-message" role="status" aria-live="polite"></p>
+
+          <section class="success-banner" id="closed-banner" hidden>
             <span class="success-banner__icon" aria-hidden="true">i</span>
 
             <div class="success-banner__content">
-              <strong>Тикет закрыт · 19.10.2026 13:20</strong>
-              Анна Смирнова подтвердила исправление в релизе v1.1.4.
+              <strong id="closed-title">Тикет закрыт</strong>
+              <span id="closed-description"></span>
             </div>
           </section>
 
-          <div class="ticket-work-layout">
-            <div class="ticket-work-main">
-              <section class="ticket-card ticket-description">
-                <h2>Описание бага</h2>
+          <div class="closed-ticket-layout">
+            <section class="ticket-card closed-ticket-description">
+              <h2>Описание бага</h2>
 
-                <div class="description-block">
-                  <div class="description-block__heading">
-                    <span>Описание</span>
-                    <img
-                      class="lock-icon"
-                      src="../assets/icons/Lock.svg"
-                      alt="Недоступно для редактирования"
-                    />
-                  </div>
+              <div class="description-block">
+                <div class="description-block__heading">
+                  <span>Описание</span>
 
-                  <p>
-                    При вводе в строку поиска символов % или &amp; страница
-                    падает с ошибкой «Что-то пошло не так».
-                  </p>
+                  <img
+                    class="lock-icon"
+                    src="../assets/icons/Lock.svg"
+                    alt="Недоступно для редактирования"
+                  />
                 </div>
 
-                <div class="description-block">
-                  <div class="description-block__heading">
-                    <span>Шаги воспроизведения</span>
-                    <img
-                      class="lock-icon"
-                      src="../assets/icons/Lock.svg"
-                      alt="Недоступно для редактирования"
-                    />
-                  </div>
+                <p id="ticket-description"></p>
+              </div>
 
-                  <ol>
-                    <li>Открыть главную.</li>
-                    <li>Ввести в поиск «скидка 50%».</li>
-                    <li>Нажать Enter.</li>
-                  </ol>
+              <div class="description-block">
+                <div class="description-block__heading">
+                  <span>Шаги воспроизведения</span>
+
+                  <img
+                    class="lock-icon"
+                    src="../assets/icons/Lock.svg"
+                    alt="Недоступно для редактирования"
+                  />
                 </div>
 
-                <div class="description-block">
-                  <div class="description-block__heading">
-                    <span>Логи / скриншоты</span>
-                    <img
-                      class="lock-icon"
-                      src="../assets/icons/Lock.svg"
-                      alt="Недоступно для редактирования"
-                    />
-                  </div>
+                <p id="ticket-steps"></p>
+              </div>
 
-                  <div class="ticket-attachments">
-                    <div class="ticket-attachment">
-                      <div class="ticket-attachment__preview" aria-hidden="true">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                      </div>
+              <div class="description-block">
+                <div class="description-block__heading">
+                  <span>Логи / скриншоты</span>
 
-                      <span class="ticket-attachment__name">search_crash.png</span>
-                    </div>
-                  </div>
+                  <img
+                    class="lock-icon"
+                    src="../assets/icons/Lock.svg"
+                    alt="Недоступно для редактирования"
+                  />
                 </div>
-              </section>
-            </div>
 
-            <aside class="ticket-card ticket-params">
+                <div id="attachments" class="closed-attachments"></div>
+              </div>
+            </section>
+
+            <aside class="ticket-card closed-ticket-params">
               <h2>Параметры</h2>
 
               <div class="ticket-parameter">
@@ -176,7 +176,8 @@
                   <span>Статус бага</span>
                   <img class="lock-icon" src="../assets/icons/Lock.svg" alt="" />
                 </div>
-                <span class="chip chip--success">Исправлен</span>
+
+                <span class="chip" id="parameter-bug"></span>
               </div>
 
               <div class="ticket-parameter">
@@ -184,9 +185,8 @@
                   <span>Статус проверки</span>
                   <img class="lock-icon" src="../assets/icons/Lock.svg" alt="" />
                 </div>
-                <span class="chip chip--success-outline ticket-verification">
-                  Исправлен
-                </span>
+
+                <span class="chip" id="parameter-review"></span>
               </div>
 
               <div class="ticket-parameter">
@@ -194,7 +194,8 @@
                   <span>Ответственный</span>
                   <img class="lock-icon" src="../assets/icons/Lock.svg" alt="" />
                 </div>
-                <span class="ticket-parameter__value">Мария Козлова</span>
+
+                <span class="ticket-parameter__value" id="parameter-assignee"></span>
               </div>
 
               <div class="ticket-parameter">
@@ -202,7 +203,8 @@
                   <span>Приоритет</span>
                   <img class="lock-icon" src="../assets/icons/Lock.svg" alt="" />
                 </div>
-                <span class="chip chip--danger ticket-priority">Высокий</span>
+
+                <span class="chip" id="parameter-priority"></span>
               </div>
 
               <div class="ticket-parameter">
@@ -210,7 +212,8 @@
                   <span>Дедлайн</span>
                   <img class="lock-icon" src="../assets/icons/Lock.svg" alt="" />
                 </div>
-                <span class="ticket-parameter__value">20.10.2026 12:00</span>
+
+                <span class="ticket-parameter__value" id="parameter-deadline"></span>
               </div>
 
               <hr />
@@ -220,7 +223,8 @@
                   <span>Релиз исправления</span>
                   <img class="lock-icon" src="../assets/icons/Lock.svg" alt="" />
                 </div>
-                <span class="ticket-parameter__value">v1.1.4</span>
+
+                <span class="ticket-parameter__value" id="parameter-release"></span>
               </div>
 
               <div class="ticket-parameter">
@@ -229,20 +233,48 @@
                   <img class="lock-icon" src="../assets/icons/Lock.svg" alt="" />
                 </div>
 
-                <span class="merge-request-chip">
-                  <img src="../assets/icons/blueArrow.svg" alt="" />
-                  Merge Request #41 · team-romashka/shop
-                </span>
+                <div id="parameter-links" class="closed-ticket-links"></div>
               </div>
 
-              <p class="ticket-created">
-                Тикет создан 15.10.2026 10:00<br />
-                Автор: Анна Смирнова (тестировщик)
-              </p>
+              <p class="closed-ticket-created" id="ticket-created"></p>
             </aside>
           </div>
         </main>
       </div>
     </div>
+
+    <div
+      id="attachment-viewer"
+      class="attachment-viewer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Просмотр вложения"
+      hidden
+    >
+      <div class="attachment-viewer__bar">
+        <span id="viewer-info"></span>
+
+        <div class="attachment-viewer__actions">
+          <button id="viewer-download" type="button">Скачать</button>
+
+          <button
+            id="viewer-close"
+            type="button"
+            aria-label="Закрыть просмотр"
+          >
+            ×
+          </button>
+        </div>
+      </div>
+
+      <div class="attachment-viewer__stage">
+        <img id="viewer-image" alt="" hidden />
+        <pre id="viewer-text" hidden></pre>
+      </div>
+    </div>
+
+    <script src="../js/ticket_closed.js"></script>
+    <script src="../js/profile.js"></script>
+    <script src="../js/notifications.js"></script>
   </body>
 </html>

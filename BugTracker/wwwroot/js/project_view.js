@@ -910,10 +910,13 @@ function renderTickets() {
       "data-table__number",
     );
 
-    const titleCell = document.createElement("td");
+  const titleCell = document.createElement("td");
 
   const isMyTicket =
     ticket.assignee?.id === currentUserId;
+
+  const isClosed =
+    ticket.reviewStatus === "Fixed";
 
   const canTake =
     ticket.bugStatus === "NotFixed" &&
@@ -930,17 +933,24 @@ function renderTickets() {
     ticket.bugStatus === "Fixed" &&
     ticket.reviewStatus === "NotFixed";
 
-  if (canTake || isMyInProgress || isMyPendingReview) {
+  if (
+    isClosed ||
+    canTake ||
+    isMyInProgress ||
+    isMyPendingReview
+  ) {
     const link = document.createElement("a");
 
     link.className = "data-table__link";
     link.textContent = ticket.title || "Без названия";
 
-    const page = canTake
-      ? "ticket_view_noInCharge.html"
-      : isMyPendingReview
-        ? "ticket_pending_review.html"
-        : "ticket_in_progress.html";
+    const page = isClosed
+      ? "ticket_closed.html"
+      : canTake
+        ? "ticket_view_noInCharge.html"
+        : isMyPendingReview
+          ? "ticket_pending_review.html"
+          : "ticket_in_progress.html";
 
     link.href = `${page}?id=${encodeURIComponent(ticket.id)}`;
 
