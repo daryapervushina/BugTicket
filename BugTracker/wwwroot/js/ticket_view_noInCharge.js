@@ -27,6 +27,13 @@ const attachmentsElement = document.getElementById("ticket-attachments");
 
 const takeButton = document.getElementById("take-ticket");
 const assignmentBanner = document.getElementById("assignment-banner");
+const assignmentBannerTitle = document.getElementById(
+  "assignment-banner-title",
+);
+
+const assignmentBannerText = document.getElementById(
+  "assignment-banner-text",
+);
 const responsibleElement = document.getElementById("responsible");
 const bugStatusSelect = document.getElementById("bug-status-select");
 
@@ -214,10 +221,13 @@ function canTakeTicket() {
   return Boolean(
     token &&
     ticket &&
-    !ticket.assignee &&
+    (
+      !ticket.assignee ||
+      ticket.assignee.id === currentUserId
+    ) &&
     ticket.bugStatus === "NotFixed" &&
     ticket.reviewStatus !== "Fixed" &&
-    !ticket.closedAt,
+    !ticket.closedAt
   );
 }
 
@@ -225,6 +235,16 @@ function updateControls() {
   takeButton.disabled = isBusy || !canTakeTicket();
 
   assignmentBanner.hidden = !canTakeTicket();
+
+  if (ticket?.assignee?.id === currentUserId) {
+    assignmentBannerTitle.textContent = "Тикет назначен вам";
+    assignmentBannerText.textContent =
+      "Возьмите его в работу, чтобы начать исправление.";
+  } else {
+    assignmentBannerTitle.textContent = "Тикет никому не назначен";
+    assignmentBannerText.textContent =
+      "Возьмите его в работу — вы станете ответственным, статус бага сменится на «В разработке».";
+}
 }
 
 function renderLinks(links) {
@@ -612,15 +632,10 @@ takeButton.addEventListener("click", async () => {
       method: "POST",
     });
 
-    ticket = await apiRequest(`/api/tickets/${ticketId}`);
-
-    renderTicket();
-
-    showMessage(
-      "Тикет взят в работу. Экран редактирования тикета пока не подключён.",
-    );
-  } catch (error) {
-    showMessage(error.message);
+    window.location.href =
+      `ticket_in_progress.html?id=${encodeURIComponent(ticketId)}`;
+    } catch (error) {
+      showMessage(error.message);
 
     if (error.status === 409) {
       try {

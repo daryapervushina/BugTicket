@@ -910,20 +910,32 @@ function renderTickets() {
       "data-table__number",
     );
 
-   const titleCell = document.createElement("td");
+    const titleCell = document.createElement("td");
 
-  if (
-    !ticket.assignee &&
+  const isMyTicket =
+    ticket.assignee?.id === currentUserId;
+
+  const canTake =
     ticket.bugStatus === "NotFixed" &&
-    ticket.reviewStatus !== "Fixed"
-  ) {
+    ticket.reviewStatus !== "Fixed" &&
+    (!ticket.assignee || isMyTicket);
+
+  const isMyInProgress =
+    isMyTicket &&
+    ticket.bugStatus === "InProgress" &&
+    ticket.reviewStatus !== "Fixed";
+
+  if (canTake || isMyInProgress) {
     const link = document.createElement("a");
 
     link.className = "data-table__link";
-    link.href =
-      `ticket_view_noInCharge.html?id=${encodeURIComponent(ticket.id)}`;
-
     link.textContent = ticket.title || "Без названия";
+
+    const page = canTake
+      ? "ticket_view_noInCharge.html"
+      : "ticket_in_progress.html";
+
+    link.href = `${page}?id=${encodeURIComponent(ticket.id)}`;
 
     titleCell.append(link);
   } else {
