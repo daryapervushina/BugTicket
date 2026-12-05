@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Тикет #12 - BugTracker</title>
+    <title>Тикет - BugTracker</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -62,9 +62,9 @@
           <nav class="breadcrumbs" aria-label="Навигация">
             <span>Проекты</span>
             <span>/</span>
-            <span>Интернет-магазин «Ромашка»</span>
+            <span></span>
             <span>/</span>
-            <strong>Тикет #12</strong>
+            <strong>Тикет</strong>
           </nav>
           <button
             type="button"
@@ -82,9 +82,7 @@
           </a>
 
           <div class="ticket-header">
-            <h1 class="ticket-header__title">
-              #12 Не работает кнопка «Подтвердить заказ»
-            </h1>
+            <h1 class="ticket-header__title"></h1>
             <div class="ticket-header__actions">
               <button
                 type="button"
@@ -111,29 +109,23 @@
           </div>
 
           <div class="ticket-meta">
-            <span class="ticket-meta__created" id="ticket-created"
-              >Создан 22.10.2026 14:30 · вами</span
-            >
-            <span class="chip chip--success" id="ticket-meta-bug-status"
-              >Исправлен</span
-            >
-            <span class="chip chip--outline" id="ticket-meta-review-status"
-              >Не исправлен</span
-            >
-            <span class="chip chip--danger" id="ticket-meta-priority"
-              >Высокий</span
-            >
+            <span class="ticket-meta__created" id="ticket-created"></span>
+            <span class="chip chip--neutral" id="ticket-meta-bug-status"></span>
+            <span
+              class="chip chip--neutral"
+              id="ticket-meta-review-status"
+            ></span>
+            <span class="chip chip--neutral" id="ticket-meta-priority"></span>
           </div>
 
           <div
             class="banner banner--info ticket-banner"
             id="ticket-status-banner"
+            hidden
           >
             <img class="banner__icon" src="../assets/icons/info.svg" alt="" />
             <div class="banner__body">
-              <p class="banner__title" id="status-banner-title">
-                Иван Петров отметил баг исправленным в релизе v1.2.1
-              </p>
+              <p class="banner__title" id="status-banner-title"></p>
               <p class="banner__text" id="status-banner-text">
                 Проверьте исправление на стенде и подтвердите его или верните
                 тикет на доработку с указанием причины.
@@ -173,9 +165,7 @@
                       alt="Недоступно для редактирования"
                     />
                   </div>
-                  <p class="property__value" id="ticket-title-value">
-                    Не работает кнопка «Подтвердить заказ»
-                  </p>
+                  <p class="property__value" id="ticket-title-value"></p>
                 </div>
 
                 <div class="input-field">
@@ -186,9 +176,7 @@
                     class="input-field__control input-field__control--textarea"
                     id="ticket-description"
                     name="description"
-                  >
-На странице оформления заказа кнопка «Подтвердить заказ» не реагирует на нажатие. Заказ не создаётся, ошибок на экране нет. В консоли браузера - ошибка 500 от POST /api/orders.</textarea
-                  >
+                  ></textarea>
                 </div>
 
                 <div class="property ticket-readonly">
@@ -200,12 +188,7 @@
                       alt="Недоступно для редактирования"
                     />
                   </div>
-                  <p class="property__value" id="ticket-steps-value">
-                    1. Авторизоваться покупателем. 2. Добавить любой товар в
-                    корзину. 3. Перейти в «Корзина» → «Оформить заказ». 4.
-                    Заполнить адрес и нажать «Подтвердить заказ». Ожидается:
-                    переход на страницу «Заказ оформлен».
-                  </p>
+                  <p class="property__value" id="ticket-steps-value"></p>
                 </div>
 
                 <div class="input-field">
@@ -242,28 +225,7 @@
                   История изменений
                 </h2>
 
-                <ul class="ticket-history__list" id="ticket-history-list">
-                  <li class="history-item history-item--active">
-                    <span class="history-item__dot" aria-hidden="true"></span>
-                    <span class="history-item__date">24.10 15:12</span>
-                    <p class="history-item__text">
-                      Иван Петров сменил статус бага: В разработке → Исправлен
-                      (релиз v1.2.1)
-                    </p>
-                  </li>
-                  <li class="history-item">
-                    <span class="history-item__dot" aria-hidden="true"></span>
-                    <span class="history-item__date">23.10 10:05</span>
-                    <p class="history-item__text">
-                      Иван Петров взял тикет в работу
-                    </p>
-                  </li>
-                  <li class="history-item">
-                    <span class="history-item__dot" aria-hidden="true"></span>
-                    <span class="history-item__date">22.10 14:30</span>
-                    <p class="history-item__text">Вы создали тикет</p>
-                  </li>
-                </ul>
+                <ul class="ticket-history__list" id="ticket-history-list"></ul>
               </section>
             </div>
 
@@ -280,7 +242,7 @@
                       alt=""
                     />
                   </div>
-                  <span class="chip chip--success">Исправлен</span>
+                  <span class="chip chip--neutral" id="bug-status-chip"></span>
                 </div>
 
                 <div class="property">
@@ -292,7 +254,10 @@
                       alt=""
                     />
                   </div>
-                  <span class="chip chip--outline">Не исправлен</span>
+                  <span
+                    class="chip chip--neutral"
+                    id="review-status-chip"
+                  ></span>
                   <p class="property__hint">
                     Меняется кнопками «Подтвердить» / «Вернуть»
                   </p>
@@ -311,17 +276,11 @@
                       aria-haspopup="listbox"
                       aria-label="Ответственный"
                     >
-                      <span class="custom-select__text has-value"
-                        >Иван Петров</span
-                      >
+                      <span class="custom-select__text">Не назначен</span>
                       <img src="../assets/icons/down.svg" alt="" />
                     </button>
 
-                    <div class="custom-select__dropdown">
-                      <div class="custom-select__option" data-value="">
-                        Не назначен
-                      </div>
-                    </div>
+                    <div class="custom-select__dropdown"></div>
                     <input type="hidden" id="ticket-assignee" value="" />
                   </div>
                 </div>
@@ -335,7 +294,7 @@
                       aria-haspopup="listbox"
                       aria-label="Приоритет"
                     >
-                      <span class="custom-select__text has-value">Высокий</span>
+                      <span class="custom-select__text">Не выбран</span>
                       <img src="../assets/icons/down.svg" alt="" />
                     </button>
 
@@ -350,7 +309,7 @@
                         Низкий
                       </div>
                     </div>
-                    <input type="hidden" id="ticket-priority" value="high" />
+                    <input type="hidden" id="ticket-priority" value="" />
                   </div>
                 </div>
 
@@ -366,7 +325,6 @@
                       name="deadline"
                       placeholder="ДД.ММ.ГГГГ ЧЧ:ММ"
                       autocomplete="off"
-                      value="28.10.2026 18:00"
                       readonly
                     />
                     <span class="date-input__icon" aria-hidden="true"></span>
@@ -383,7 +341,7 @@
                 </div>
               </div>
 
-              <div class="ticket-params__fix" id="ticket-fix-section">
+              <div class="ticket-params__fix" id="ticket-fix-section" hidden>
                 <div class="ticket-params__divider"></div>
 
                 <div class="property ticket-params__release">
@@ -395,9 +353,7 @@
                       alt="Недоступно для редактирования"
                     />
                   </div>
-                  <p class="property__value" id="ticket-release-value">
-                    v1.2.1
-                  </p>
+                  <p class="property__value" id="ticket-release-value"></p>
                 </div>
 
                 <div class="property ticket-params__links">
@@ -410,32 +366,11 @@
                     />
                   </div>
 
-                  <div class="ticket-links" id="ticket-links-list">
-                    <a
-                      class="merge-request-chip"
-                      href="#"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <img src="../assets/icons/blueArrow.svg" alt="" />
-                      <span>Commit 9f3c2ab · team-romashka/shop</span>
-                    </a>
-                    <a
-                      class="merge-request-chip"
-                      href="#"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <img src="../assets/icons/blueArrow.svg" alt="" />
-                      <span>Merge Request #47 · team-romashka/shop</span>
-                    </a>
-                  </div>
+                  <div class="ticket-links" id="ticket-links-list"></div>
                 </div>
               </div>
 
-              <p class="ticket-params__created" id="ticket-params-created">
-                Тикет создан 22.10.2026 14:30
-              </p>
+              <p class="ticket-params__created" id="ticket-params-created"></p>
             </aside>
           </div>
         </div>
@@ -699,8 +634,8 @@
         </div>
 
         <p class="modal-return__subtitle" id="return-modal-subtitle">
-          Тикет #12 вернётся к ответственному Ивану Петрову, статус бага
-          сменится на «Не исправлен». Ему придёт уведомление.
+          Тикет вернётся к ответственному, статус бага сменится на «Не
+          исправлен». Ему придёт уведомление.
         </p>
 
         <div class="input-field" id="return-reason-field">
@@ -758,9 +693,7 @@
           </button>
         </div>
 
-        <p class="modal-delete__text" id="delete-attachment-text">
-          Файл console_log.txt будет удалён без возможности восстановления.
-        </p>
+        <p class="modal-delete__text" id="delete-attachment-text"></p>
 
         <div class="modal__actions">
           <button
