@@ -3,25 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <title>Тикет — BugTracker</title>
+    <title>Тикет - BugTracker</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-
     <link rel="stylesheet" href="../css/variables.css" />
     <link rel="stylesheet" href="../css/base.css" />
     <link rel="stylesheet" href="../css/components.css" />
     <link rel="stylesheet" href="../css/notifications.css" />
-    <link rel="stylesheet" href="../css/tester_ticket_in_progress.css" />
+    <link rel="stylesheet" href="../css/ticket-create.css" />
+    <link rel="stylesheet" href="../css/deadline-picker.css" />
   </head>
+  <body data-required-role="Tester">
+    <script src="../js/role-guard.js"></script>
 
-  <body>
     <div class="app-layout">
       <aside class="sidebar">
         <a class="brand" href="tester_projects.html">
@@ -31,10 +30,10 @@
 
         <nav class="sidebar__nav">
           <p class="sidebar__caption">Меню</p>
-
           <a
             class="nav-item nav-item--active"
             href="tester_projects.html"
+            aria-current="page"
           >
             <img src="../assets/icons/folder.svg" alt="" />
             <span>Список проектов</span>
@@ -42,305 +41,682 @@
         </nav>
 
         <div class="sidebar__profile">
-          <div class="avatar" id="profile-avatar">?</div>
-
+          <div class="avatar" id="profile-avatar"></div>
           <div class="profile-info">
-            <strong id="profile-name">Загрузка…</strong>
+            <strong id="profile-name"></strong>
             <span id="profile-email"></span>
-            <span class="profile-role" id="profile-role"></span>
+            <p class="profile-role" id="profile-role"></p>
           </div>
-
           <div class="profile-actions">
-            <button
-              class="logout-button"
-              id="logout-button"
-              type="button"
-            >
+            <button type="button" class="logout-button" id="logout-btn">
               <img src="../assets/icons/log-out.svg" alt="" />
-              Выйти
+              <span>Выйти</span>
             </button>
-
-            <a class="change-role" href="tester_projects.html">
-              Сменить роль
-            </a>
+            <a class="change-role" href="#">Сменить роль</a>
           </div>
         </div>
       </aside>
 
-      <div class="content-area">
+      <main class="content-area">
         <header class="topbar">
-          <div class="breadcrumbs">
-            <a href="tester_projects.html">Проекты</a>
+          <nav class="breadcrumbs" aria-label="Навигация">
+            <span>Проекты</span>
             <span>/</span>
-            <a id="breadcrumb-project" href="tester_projects.html">
-              Проект
-            </a>
+            <span></span>
             <span>/</span>
-            <strong id="breadcrumb-ticket">Тикет</strong>
-          </div>
-
+            <strong>Тикет</strong>
+          </nav>
           <button
-            class="notification-button"
             type="button"
+            class="notification-button"
             aria-label="Уведомления"
           >
             <img src="../assets/icons/bell.svg" alt="" />
           </button>
         </header>
 
-        <main class="tester-ticket-page">
-          <a
-            class="back-link"
-            id="back-to-project"
-            href="tester_projects.html"
-          >
+        <div class="ticket-page">
+          <a class="back-link" href="#">
             <img src="../assets/icons/arrowLeft.svg" alt="" />
-            К проекту
+            <span>К проекту</span>
           </a>
 
-          <div class="ticket-heading">
-            <div>
-              <h1 id="ticket-title">Загрузка тикета…</h1>
-
-              <div class="ticket-heading__meta">
-                <span id="ticket-meta"></span>
-                <span class="chip" id="header-bug"></span>
-                <span class="chip" id="header-review"></span>
-                <span class="chip" id="header-priority"></span>
-              </div>
-            </div>
-
-            <div class="ticket-heading__actions">
+          <div class="ticket-header">
+            <h1 class="ticket-header__title"></h1>
+            <div class="ticket-header__actions">
               <button
+                type="button"
                 class="button button--secondary"
-                id="save-ticket"
-                type="submit"
-                form="ticket-form"
-                disabled
+                id="save-ticket-btn"
               >
                 Сохранить
               </button>
-
               <button
-                class="button button--secondary"
                 type="button"
-                disabled
+                class="button button--danger-outline"
+                id="return-ticket-btn"
               >
                 Вернуть на доработку
               </button>
-
               <button
-                class="button button--secondary"
                 type="button"
-                disabled
+                class="button button--success"
+                id="confirm-ticket-btn"
               >
                 Подтвердить исправление
               </button>
             </div>
           </div>
 
-          <p id="ticket-message" role="status" aria-live="polite"></p>
+          <div class="ticket-meta">
+            <span class="ticket-meta__created" id="ticket-created"></span>
+            <span class="chip chip--neutral" id="ticket-meta-bug-status"></span>
+            <span
+              class="chip chip--neutral"
+              id="ticket-meta-review-status"
+            ></span>
+            <span class="chip chip--neutral" id="ticket-meta-priority"></span>
+          </div>
 
-          <section class="warning-banner" id="work-banner" hidden>
-            <img class="ticket-warning-icon" src="../assets/icons/info-warning.svg" alt="" />
-
-            <div class="warning-banner__content">
-              <strong id="work-banner-title">Баг в разработке</strong>
-              <span>
-                Проверка станет доступна, когда разработчик установит
-                статус «Исправлен».
-              </span>
+          <div
+            class="banner banner--info ticket-banner"
+            id="ticket-status-banner"
+            hidden
+          >
+            <img class="banner__icon" src="../assets/icons/info.svg" alt="" />
+            <div class="banner__body">
+              <p class="banner__title" id="status-banner-title"></p>
+              <p class="banner__text" id="status-banner-text">
+                Проверьте исправление на стенде и подтвердите его или верните
+                тикет на доработку с указанием причины.
+              </p>
             </div>
-          </section>
+          </div>
 
-          <form id="ticket-form" novalidate>
-            <div class="tester-ticket-layout">
-              <section class="ticket-card tester-ticket-description">
-                <h2>Описание бага</h2>
+          <div
+            class="banner banner--danger ticket-banner"
+            id="ticket-banner"
+            hidden
+          >
+            <img
+              class="banner__icon"
+              src="../assets/icons/info-error.svg"
+              alt=""
+            />
+            <div class="banner__body">
+              <p class="banner__title">Заполните обязательные поля</p>
+              <p class="banner__text">
+                Приложите хотя бы один файл с логами или скриншотом.
+              </p>
+            </div>
+          </div>
 
-                <div class="ticket-field">
-                  <div class="ticket-field__heading">
+          <div class="ticket-layout">
+            <div class="ticket-main">
+              <form class="ticket-form" novalidate>
+                <h2 class="ticket-form__title">Описание бага</h2>
+
+                <div class="property ticket-readonly">
+                  <div class="property__header">
                     <span>Название тикета</span>
-                    <img src="../assets/icons/Lock.svg" alt="" />
+                    <img
+                      class="property__lock"
+                      src="../assets/icons/Lock.svg"
+                      alt="Недоступно для редактирования"
+                    />
                   </div>
-
-                  <p id="ticket-name"></p>
+                  <p class="property__value" id="ticket-title-value"></p>
                 </div>
 
-                <div class="ticket-field">
-                  <label class="input-field__label" for="description">
-                    Описание
-                  </label>
-
+                <div class="input-field">
+                  <label class="input-field__label" for="ticket-description"
+                    >Описание</label
+                  >
                   <textarea
-                    class="input-field__control"
-                    id="description"
-                    rows="5"
-                    disabled
+                    class="input-field__control input-field__control--textarea"
+                    id="ticket-description"
+                    name="description"
                   ></textarea>
                 </div>
 
-                <div class="ticket-field">
-                  <div class="ticket-field__heading">
+                <div class="property ticket-readonly">
+                  <div class="property__header">
                     <span>Шаги воспроизведения</span>
-                    <img src="../assets/icons/Lock.svg" alt="" />
+                    <img
+                      class="property__lock"
+                      src="../assets/icons/Lock.svg"
+                      alt="Недоступно для редактирования"
+                    />
                   </div>
-
-                  <p id="steps"></p>
+                  <p class="property__value" id="ticket-steps-value"></p>
                 </div>
 
-                <div class="ticket-field">
-                  <label class="input-field__label" for="attachment-input">
-                    Логи / скриншоты *
-                  </label>
-
-                  <div class="attachments">
-                    <label class="attachment-add">
-                      <span class="attachment-add__icon" aria-hidden="true"></span>
-                      <span>Добавить файл</span>
-
+                <div class="input-field">
+                  <span class="input-field__label">Логи / скриншоты *</span>
+                  <div class="ticket-files" id="ticket-files-list">
+                    <label class="add-file" id="ticket-add-file">
                       <input
-                        id="attachment-input"
                         type="file"
-                        accept=".png,.jpg,.jpeg,.txt"
+                        id="ticket-files"
                         multiple
-                        disabled
+                        accept=".png,.jpg,.jpeg,.txt"
+                        hidden
                       />
+                      <span class="add-file__icon" aria-hidden="true"></span>
+                      <span>Добавить файл</span>
                     </label>
-
-                    <div id="attachment-list" class="attachment-list"></div>
                   </div>
-
-                  <p class="attachment-hint">
-                    PNG, JPG — скриншоты; TXT — логи.
-                  </p>
+                  <div class="ticket-files__messages">
+                    <span
+                      class="input-field__error"
+                      id="ticket-files-error"
+                      hidden
+                      >Приложите хотя бы один файл</span
+                    >
+                    <span class="input-field__hint"
+                      >PNG, JPG - скриншоты, TXT - логи. До 10 МБ на файл.</span
+                    >
+                  </div>
                 </div>
+              </form>
+
+              <section class="ticket-history" aria-labelledby="history-title">
+                <h2 class="ticket-history__title" id="history-title">
+                  История изменений
+                </h2>
+
+                <ul class="ticket-history__list" id="ticket-history-list"></ul>
               </section>
+            </div>
 
-              <aside class="ticket-card tester-ticket-parameters">
-                <h2>Параметры</h2>
+            <aside class="ticket-params">
+              <h2 class="ticket-params__title">Параметры</h2>
 
-                <div class="ticket-parameter">
-                  <div class="ticket-parameter__heading">
+              <div class="ticket-params__properties">
+                <div class="property">
+                  <div class="property__header">
                     <span>Статус бага</span>
-                    <img src="../assets/icons/Lock.svg" alt="" />
+                    <img
+                      class="property__lock"
+                      src="../assets/icons/Lock.svg"
+                      alt=""
+                    />
                   </div>
-
-                  <span class="chip" id="bug-status"></span>
+                  <span class="chip chip--neutral" id="bug-status-chip"></span>
                 </div>
 
-                <div class="ticket-parameter">
-                  <div class="ticket-parameter__heading">
+                <div class="property">
+                  <div class="property__header">
                     <span>Статус проверки</span>
-                    <img src="../assets/icons/Lock.svg" alt="" />
+                    <img
+                      class="property__lock"
+                      src="../assets/icons/Lock.svg"
+                      alt=""
+                    />
                   </div>
-
-                  <span class="chip" id="review-status"></span>
-                </div>
-
-                <hr />
-
-                <div class="ticket-parameter">
-                  <label class="input-field__label" for="assignee">
-                    Ответственный
-                  </label>
-
-                  <select
-                    class="filter-control filter-select"
-                    id="assignee"
-                    disabled
-                  >
-                    <option value="">Не назначен</option>
-                  </select>
-                </div>
-
-                <div class="ticket-parameter">
-                  <label class="input-field__label" for="priority">
-                    Приоритет
-                  </label>
-
-                  <select
-                    class="filter-control filter-select"
-                    id="priority"
-                    disabled
-                  >
-                    <option value="">Не указан</option>
-                    <option value="High">Высокий</option>
-                    <option value="Medium">Средний</option>
-                    <option value="Low">Низкий</option>
-                  </select>
-                </div>
-
-                <div class="ticket-parameter">
-                  <label class="input-field__label" for="deadline">
-                    Дедлайн
-                  </label>
-
-                  <input
-                    class="input-field__control"
-                    id="deadline"
-                    type="datetime-local"
-                    disabled
-                  />
-
-                  <p id="deadline-warning" class="deadline-warning" hidden>
-                    Дедлайн просрочен
+                  <span
+                    class="chip chip--neutral"
+                    id="review-status-chip"
+                  ></span>
+                  <p class="property__hint">
+                    Меняется кнопками «Подтвердить» / «Вернуть»
                   </p>
                 </div>
 
-                <hr />
+                <div class="ticket-params__divider"></div>
+              </div>
 
-                <div class="ticket-parameter">
-                  <div class="ticket-parameter__heading">
+              <div class="ticket-params__fields">
+                <div class="input-field">
+                  <span class="input-field__label">Ответственный</span>
+                  <div class="custom-select" id="assignee-select">
+                    <button
+                      type="button"
+                      class="input-field__control custom-select__trigger"
+                      aria-haspopup="listbox"
+                      aria-label="Ответственный"
+                    >
+                      <span class="custom-select__text">Не назначен</span>
+                      <img src="../assets/icons/down.svg" alt="" />
+                    </button>
+
+                    <div class="custom-select__dropdown"></div>
+                    <input type="hidden" id="ticket-assignee" value="" />
+                  </div>
+                </div>
+
+                <div class="input-field">
+                  <span class="input-field__label">Приоритет</span>
+                  <div class="custom-select" id="priority-select">
+                    <button
+                      type="button"
+                      class="input-field__control custom-select__trigger"
+                      aria-haspopup="listbox"
+                      aria-label="Приоритет"
+                    >
+                      <span class="custom-select__text">Не выбран</span>
+                      <img src="../assets/icons/down.svg" alt="" />
+                    </button>
+
+                    <div class="custom-select__dropdown">
+                      <div class="custom-select__option" data-value="high">
+                        Высокий
+                      </div>
+                      <div class="custom-select__option" data-value="medium">
+                        Средний
+                      </div>
+                      <div class="custom-select__option" data-value="low">
+                        Низкий
+                      </div>
+                    </div>
+                    <input type="hidden" id="ticket-priority" value="" />
+                  </div>
+                </div>
+
+                <div class="input-field">
+                  <label class="input-field__label" for="ticket-deadline"
+                    >Дедлайн</label
+                  >
+                  <div class="date-input">
+                    <input
+                      class="input-field__control date-input__control"
+                      type="text"
+                      id="ticket-deadline"
+                      name="deadline"
+                      placeholder="ДД.ММ.ГГГГ ЧЧ:ММ"
+                      autocomplete="off"
+                      readonly
+                    />
+                    <span class="date-input__icon" aria-hidden="true"></span>
+                    <button
+                      type="button"
+                      class="date-input__clear"
+                      data-clear-deadline
+                      aria-label="Очистить дедлайн"
+                      hidden
+                    >
+                      <img src="../assets/icons/close.svg" alt="" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ticket-params__fix" id="ticket-fix-section" hidden>
+                <div class="ticket-params__divider"></div>
+
+                <div class="property ticket-params__release">
+                  <div class="property__header">
                     <span>Релиз исправления</span>
-                    <img src="../assets/icons/Lock.svg" alt="" />
+                    <img
+                      class="property__lock"
+                      src="../assets/icons/Lock.svg"
+                      alt="Недоступно для редактирования"
+                    />
                   </div>
-
-                  <span class="ticket-parameter__value" id="release">—</span>
+                  <p class="property__value" id="ticket-release-value"></p>
                 </div>
 
-                <div class="ticket-parameter">
-                  <div class="ticket-parameter__heading">
+                <div class="property ticket-params__links">
+                  <div class="property__header">
                     <span>Коммиты / Merge Request</span>
-                    <img src="../assets/icons/Lock.svg" alt="" />
+                    <img
+                      class="property__lock"
+                      src="../assets/icons/Lock.svg"
+                      alt="Недоступно для редактирования"
+                    />
                   </div>
 
-                  <div id="ticket-links" class="ticket-links"></div>
+                  <div class="ticket-links" id="ticket-links-list"></div>
                 </div>
+              </div>
 
-                <p id="ticket-created" class="ticket-created"></p>
-              </aside>
-            </div>
-          </form>
-        </main>
+              <p class="ticket-params__created" id="ticket-params-created"></p>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div class="modal-overlay" id="deadline-date-overlay">
+      <div
+        class="modal modal--picker"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deadline-date-title"
+      >
+        <div class="modal__header">
+          <h2 class="modal__title" id="deadline-date-title">Дедлайн: дата</h2>
+          <button
+            type="button"
+            class="modal__close"
+            aria-label="Закрыть"
+            data-close-deadline
+          >
+            <img src="../assets/icons/close.svg" alt="" />
+          </button>
+        </div>
+
+        <div class="picker-calendar__nav">
+          <button
+            type="button"
+            class="picker-calendar__arrow"
+            id="calendar-prev"
+            aria-label="Предыдущий месяц"
+          >
+            <img
+              class="picker-chevron picker-chevron--left"
+              src="../assets/icons/down.svg"
+              alt=""
+            />
+          </button>
+          <p class="picker-calendar__month" id="calendar-month"></p>
+          <button
+            type="button"
+            class="picker-calendar__arrow"
+            id="calendar-next"
+            aria-label="Следующий месяц"
+          >
+            <img
+              class="picker-chevron picker-chevron--right"
+              src="../assets/icons/down.svg"
+              alt=""
+            />
+          </button>
+        </div>
+
+        <div class="picker-calendar__weekdays">
+          <span>Пн</span>
+          <span>Вт</span>
+          <span>Ср</span>
+          <span>Чт</span>
+          <span>Пт</span>
+          <span>Сб</span>
+          <span>Вс</span>
+        </div>
+
+        <div class="picker-calendar__grid" id="calendar-grid"></div>
+
+        <div class="modal__actions">
+          <button
+            type="button"
+            class="button button--secondary"
+            data-close-deadline
+          >
+            Отмена
+          </button>
+          <button
+            type="button"
+            class="button button--primary"
+            id="deadline-date-ok"
+            disabled
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="deadline-time-overlay">
+      <div
+        class="modal modal--picker picker-time"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deadline-time-title"
+      >
+        <div class="modal__header">
+          <h2 class="modal__title" id="deadline-time-title">Дедлайн: время</h2>
+          <button
+            type="button"
+            class="modal__close"
+            aria-label="Закрыть"
+            data-close-deadline
+          >
+            <img src="../assets/icons/close.svg" alt="" />
+          </button>
+        </div>
+
+        <p class="picker-time__date" id="time-date"></p>
+
+        <div class="picker-time__spinners">
+          <div class="picker-time__box">
+            <button
+              type="button"
+              class="picker-time__step"
+              data-unit="hours"
+              data-delta="1"
+              aria-label="Часы больше"
+            >
+              <img
+                class="picker-chevron picker-chevron--up"
+                src="../assets/icons/down.svg"
+                alt=""
+              />
+            </button>
+            <span class="picker-time__value" id="time-hours">18</span>
+            <button
+              type="button"
+              class="picker-time__step"
+              data-unit="hours"
+              data-delta="-1"
+              aria-label="Часы меньше"
+            >
+              <img
+                class="picker-chevron"
+                src="../assets/icons/down.svg"
+                alt=""
+              />
+            </button>
+          </div>
+
+          <span class="picker-time__colon">:</span>
+
+          <div class="picker-time__box">
+            <button
+              type="button"
+              class="picker-time__step"
+              data-unit="minutes"
+              data-delta="1"
+              aria-label="Минуты больше"
+            >
+              <img
+                class="picker-chevron picker-chevron--up"
+                src="../assets/icons/down.svg"
+                alt=""
+              />
+            </button>
+            <span class="picker-time__value" id="time-minutes">00</span>
+            <button
+              type="button"
+              class="picker-time__step"
+              data-unit="minutes"
+              data-delta="-1"
+              aria-label="Минуты меньше"
+            >
+              <img
+                class="picker-chevron"
+                src="../assets/icons/down.svg"
+                alt=""
+              />
+            </button>
+          </div>
+        </div>
+
+        <p class="picker-time__summary" id="time-summary"></p>
+
+        <div class="modal__actions">
+          <button
+            type="button"
+            class="button button--secondary"
+            data-close-deadline
+          >
+            Отмена
+          </button>
+          <button
+            type="button"
+            class="button button--primary"
+            id="deadline-time-ok"
+          >
+            OK
+          </button>
+        </div>
       </div>
     </div>
 
     <div
-      class="file-viewer"
+      class="modal-overlay modal-overlay--viewer"
       id="file-viewer"
       role="dialog"
       aria-modal="true"
-      aria-label="Просмотр вложения"
-      hidden
+      aria-label="Просмотр скриншота"
     >
-      <div class="file-viewer__bar">
-        <span id="viewer-name"></span>
-
-        <div>
-          <button type="button" id="viewer-download">Скачать</button>
-          <button type="button" id="viewer-close" aria-label="Закрыть">×</button>
+      <div class="modal-viewer__bar">
+        <span class="modal-viewer__info" id="viewer-info"></span>
+        <div class="modal-viewer__actions">
+          <button
+            type="button"
+            class="modal-viewer__download"
+            id="viewer-download"
+          >
+            <span class="modal-viewer__download-icon" aria-hidden="true"></span>
+            <span>Скачать</span>
+          </button>
+          <button
+            type="button"
+            class="modal__close modal__close--viewer"
+            id="viewer-close"
+            aria-label="Закрыть"
+          >
+            <img src="../assets/icons/close.svg" alt="" />
+          </button>
         </div>
       </div>
 
-      <div class="file-viewer__stage">
-        <img id="viewer-image" alt="" hidden />
-        <pre id="viewer-text" hidden></pre>
+      <div class="modal-viewer__stage" id="viewer-stage">
+        <button
+          type="button"
+          class="modal-viewer__arrow modal-viewer__arrow--prev"
+          id="viewer-prev"
+          aria-label="Предыдущее вложение"
+        >
+          <img src="../assets/icons/down.svg" alt="" />
+        </button>
+        <img class="modal-viewer__image" id="viewer-image" src="" alt="" />
+        <button
+          type="button"
+          class="modal-viewer__arrow modal-viewer__arrow--next"
+          id="viewer-next"
+          aria-label="Следующее вложение"
+        >
+          <img src="../assets/icons/down.svg" alt="" />
+        </button>
       </div>
     </div>
 
-    <script src="../js/tester_ticket_in_progress.js"></script>
-    <script src="../js/profile.js"></script>
+    <div class="modal-overlay" id="return-ticket-overlay">
+      <div
+        class="modal modal--return"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="return-modal-title"
+      >
+        <div class="modal__header">
+          <h2 class="modal__title" id="return-modal-title">
+            Вернуть на доработку
+          </h2>
+          <button
+            type="button"
+            class="modal__close"
+            aria-label="Закрыть"
+            data-close-return
+          >
+            <img src="../assets/icons/close.svg" alt="" />
+          </button>
+        </div>
+
+        <p class="modal-return__subtitle" id="return-modal-subtitle">
+          Тикет вернётся к ответственному, статус бага сменится на «Не
+          исправлен». Ему придёт уведомление.
+        </p>
+
+        <div class="input-field" id="return-reason-field">
+          <label class="input-field__label" for="return-reason-input"
+            >Что осталось не исправлено *</label
+          >
+          <textarea
+            class="input-field__control input-field__control--textarea"
+            id="return-reason-input"
+            name="reason"
+            placeholder="Опишите, что осталось не исправлено"
+          ></textarea>
+          <span class="input-field__error" id="return-reason-error" hidden
+            >Обязательное поле</span
+          >
+        </div>
+
+        <div class="modal__actions">
+          <button
+            type="button"
+            class="button button--secondary"
+            data-close-return
+          >
+            Отмена
+          </button>
+          <button
+            type="button"
+            class="button button--danger"
+            id="return-ticket-submit"
+          >
+            Вернуть на доработку
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="delete-attachment-overlay">
+      <div
+        class="modal modal--delete-attachment"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-attachment-title"
+      >
+        <div class="modal__header">
+          <h2 class="modal__title" id="delete-attachment-title">
+            Удалить вложение?
+          </h2>
+          <button
+            type="button"
+            class="modal__close"
+            aria-label="Закрыть"
+            data-close-delete
+          >
+            <img src="../assets/icons/close.svg" alt="" />
+          </button>
+        </div>
+
+        <p class="modal-delete__text" id="delete-attachment-text"></p>
+
+        <div class="modal__actions">
+          <button
+            type="button"
+            class="button button--secondary"
+            data-close-delete
+          >
+            Отмена
+          </button>
+          <button
+            type="button"
+            class="button button--danger"
+            id="delete-attachment-confirm"
+          >
+            Удалить
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="../js/sidebar.js"></script>
     <script src="../js/notifications.js"></script>
+    <script src="../js/tester_ticket_in_progress.js"></script>
+    <script src="../js/deadline-picker.js"></script>
   </body>
 </html>
