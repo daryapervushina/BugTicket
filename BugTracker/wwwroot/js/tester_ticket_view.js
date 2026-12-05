@@ -12,21 +12,56 @@ const DEFAULT_FILES_ERROR = "Приложите хотя бы один файл"
 const LAST_FILE_DELETE_ERROR =
   "Нельзя удалить последний файл. В тикете должен остаться хотя бы один файл.";
 const LOAD_ERROR_TITLE = "Не удалось загрузить тикет";
+const SAVE_ERROR_TITLE = "Не удалось сохранить изменения";
+const CONFIRM_ERROR_TITLE = "Не удалось подтвердить исправление";
+const BAD_DATA_TEXT = "Проверьте введённые данные.";
 const FORBIDDEN_TEXT = "Нет доступа к этому тикету.";
+const ACTION_FORBIDDEN_TEXT = "Нет прав на изменение этого тикета.";
 const NOT_FOUND_TEXT = "Тикет не найден или недоступен.";
 const SERVER_ERROR_TEXT = "Не удалось загрузить тикет. Попробуйте позже.";
+const SAVE_ERROR_TEXT = "Не удалось сохранить изменения. Попробуйте позже.";
+const CONFIRM_ERROR_TEXT =
+  "Не удалось подтвердить исправление. Попробуйте позже.";
+const RETURN_ERROR_TEXT =
+  "Не удалось вернуть тикет на доработку. Попробуйте позже.";
 const NETWORK_ERROR_TEXT = "Ошибка сети. Проверьте подключение к серверу.";
 const NO_TICKET_TEXT =
   "Не указан тикет. Откройте его из списка тикетов проекта.";
 const UPLOAD_ERROR_TEXT = "Не удалось загрузить файлы. Попробуйте позже.";
 const DELETE_ERROR_TEXT = "Не удалось удалить вложение. Попробуйте позже.";
-const FILES_FORBIDDEN_TEXT = "Нет прав на изменение вложений этого тикета.";
-const FILE_TOO_LARGE_TEXT = "Размер файлов превышает допустимый лимит.";
+const FILE_TOO_LARGE_TEXT = "Слишком большой объём файлов.";
+const FILE_NOT_SUPPORTED_TEXT =
+  "Один из файлов не поддерживается. Допустимы PNG, JPG и TXT до 10 МБ, файл не должен быть пустым.";
+const DEFAULT_RETURN_ERROR = "Обязательное поле";
+
+const FIELD_ERROR_TEXTS = {
+  description: "Проверьте описание тикета.",
+  priority: "Проверьте выбранный приоритет.",
+  deadline: "Проверьте дедлайн.",
+  assigneeid: "Проверьте выбранного ответственного.",
+  files:
+    "Приложите хотя бы один файл. Имя файла не должно быть длиннее 255 символов.",
+  reason: "Укажите причину возврата на доработку.",
+};
+
+const DETAIL_TEXTS = {
+  "Deadline must be in the future.": "Дедлайн должен быть в будущем.",
+  "The assignee must be an active developer of this project.":
+    "Ответственный должен быть активным разработчиком этого проекта.",
+  "Attach at least one file.": "Приложите хотя бы один файл.",
+  "A return reason is required.": "Укажите причину возврата на доработку.",
+};
 
 const PRIORITY_KEYS = {
   High: "high",
   Medium: "medium",
   Low: "low",
+};
+
+const PRIORITY_API = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
 };
 
 const PRIORITY_VIEW = {
@@ -70,6 +105,7 @@ const breadcrumbTicket = document.querySelector(".breadcrumbs strong");
 const headerTitle = document.querySelector(".ticket-header__title");
 const saveButton = document.getElementById("save-ticket-btn");
 const returnButton = document.getElementById("return-ticket-btn");
+const confirmButton = document.getElementById("confirm-ticket-btn");
 const ticketForm = document.querySelector(".ticket-form");
 const ticketCreated = document.getElementById("ticket-created");
 const metaBugStatus = document.getElementById("ticket-meta-bug-status");
@@ -137,8 +173,12 @@ let rejectedMessage = "";
 let viewerIndex = 0;
 let submitAttempted = false;
 let pendingDeleteEntry = null;
+let isTicketClosed = false;
 let isUploadingFiles = false;
 let isDeletingAttachment = false;
+let isSavingTicket = false;
+let isConfirmingTicket = false;
+let isReturningTicket = false;
 
 function logout() {
   window.BugTracker.logout();
@@ -155,59 +195,52 @@ function apiFetch(path, options = {}) {
   return fetch(API_BASE_URL + path, Object.assign({}, options, { headers }));
 }
 
-function translateApiError(detail, fallback) {
+function getFieldErrorText(data) {
+  if (!data || !data.errors) {
+    return "";
+  }
+
+  const field = Object.keys(data.errors)[0] || "";
+  const name = field.split(".").pop().toLowerCase();
+
+  return FIELD_ERROR_TEXTS[name] || BAD_DATA_TEXT;
+}
+
+function getDetailText(data) {
+  const detail = (data && data.detail) || "";
+
   if (!detail) {
-    return fallback;
+    return "";
   }
 
-  const text = detail.trim();
-
-  if (text === "Attach at least one file.") {
-    return DEFAULT_FILES_ERROR;
+  if (DETAIL_TEXTS[detail]) {
+    return DETAIL_TEXTS[detail];
   }
 
-  if (/last attachment|at least one (?:file|attachment)/i.test(text)) {
+  const limitMatch = detail.match(
+    /^No more than (\d+) files can be attached\.$/,
+  );
+
+  if (limitMatch) {
+    return `Можно прикрепить не больше ${limitMatch[1]} файлов.`;
+  }
+
+  if (detail.startsWith('File "')) {
+    return FILE_NOT_SUPPORTED_TEXT;
+  }
+
+  if (/last attachment|at least one (?:file|attachment)/i.test(detail)) {
     return LAST_FILE_DELETE_ERROR;
   }
 
-  const maxFilesMatch = text.match(
-    /^No more than (\d+) files can be attached\.$/i,
-  );
-
-  if (maxFilesMatch) {
-    return `Можно прикрепить не более ${maxFilesMatch[1]} файлов.`;
+  if (/closed|confirmed/i.test(detail)) {
+    return "Тикет уже закрыт и недоступен для изменений.";
   }
 
-  const unsupportedWithLimit = text.match(
-    /^File "(.+)" is not supported\. Allowed: PNG, JPG, TXT up to (\d+) MB\.$/i,
-  );
-
-  if (unsupportedWithLimit) {
-    return `Файл «${unsupportedWithLimit[1]}» не поддерживается. Допустимы PNG, JPG, TXT до ${unsupportedWithLimit[2]} МБ.`;
-  }
-
-  const unsupportedMatch = text.match(/^File "(.+)" is not supported\.$/i);
-
-  if (unsupportedMatch) {
-    return `Файл «${unsupportedMatch[1]}» не поддерживается или повреждён.`;
-  }
-
-  if (/closed|confirmed/i.test(text)) {
-    return "Нельзя изменять вложения закрытого тикета.";
-  }
-
-  if (/[А-Яа-яЁё]/.test(text)) {
-    return text;
-  }
-
-  return fallback;
+  return "";
 }
 
 async function readApiError(response, fallback) {
-  if (response.status === 403) {
-    return FILES_FORBIDDEN_TEXT;
-  }
-
   if (response.status === 404) {
     return NOT_FOUND_TEXT;
   }
@@ -216,26 +249,24 @@ async function readApiError(response, fallback) {
     return FILE_TOO_LARGE_TEXT;
   }
 
+  let data = null;
+
   try {
-    const data = await response.json();
-
-    if (data && typeof data.detail === "string" && data.detail.trim()) {
-      return translateApiError(data.detail, fallback);
-    }
-
-    if (data && data.errors && typeof data.errors === "object") {
-      const firstError = Object.values(data.errors).flat()[0];
-
-      if (typeof firstError === "string" && firstError.trim()) {
-        return translateApiError(firstError, fallback);
-      }
-    }
-
-    if (data && typeof data.title === "string" && data.title.trim()) {
-      return translateApiError(data.title, fallback);
-    }
+    data = await response.json();
   } catch (error) {
-    return fallback;
+    data = null;
+  }
+
+  if (response.status === 403) {
+    return getDetailText(data) || ACTION_FORBIDDEN_TEXT;
+  }
+
+  if (response.status === 400) {
+    return getFieldErrorText(data) || getDetailText(data) || fallback;
+  }
+
+  if (response.status === 409 || response.status === 422) {
+    return getDetailText(data) || fallback;
   }
 
   return fallback;
@@ -255,14 +286,23 @@ function initNavigation() {
   }
 }
 
-function showLoadError(message) {
-  bannerTitle.textContent = LOAD_ERROR_TITLE;
+function showActionError(title, message) {
+  bannerTitle.textContent = title;
   bannerText.textContent = message;
   ticketBanner.hidden = false;
 }
 
-function setFieldError(field, errorElement, hasError) {
+function showLoadError(message) {
+  showActionError(LOAD_ERROR_TITLE, message);
+}
+
+function setFieldError(field, errorElement, hasError, message) {
   field.classList.toggle("input-field--error", hasError);
+
+  if (typeof message === "string") {
+    errorElement.textContent = message;
+  }
+
   errorElement.hidden = !hasError;
 }
 
@@ -283,7 +323,7 @@ function updateFormState() {
   const valid = isFormValid();
   resetBanner();
   ticketBanner.hidden = valid;
-  saveButton.disabled = !valid;
+  saveButton.disabled = !valid || isSavingTicket;
 }
 
 function closeSelects() {
@@ -297,12 +337,20 @@ function initSelect(select) {
   const dropdown = select.querySelector(".custom-select__dropdown");
 
   trigger.addEventListener("click", () => {
+    if (isTicketClosed) {
+      return;
+    }
+
     const isOpen = select.classList.contains("is-open");
     closeSelects();
     select.classList.toggle("is-open", !isOpen);
   });
 
   dropdown.addEventListener("click", (event) => {
+    if (isTicketClosed) {
+      return;
+    }
+
     const option = event.target.closest(".custom-select__option");
 
     if (!option) {
@@ -372,6 +420,30 @@ function formatShortDateTime(value) {
   return `${pad(date.getDate())}.${pad(date.getMonth() + 1)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function parseDeadlineInput(value) {
+  const trimmed = String(value || "").trim();
+
+  if (!trimmed) {
+    return null;
+  }
+
+  const match = trimmed.match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const date = new Date(
+    Number(match[3]),
+    Number(match[2]) - 1,
+    Number(match[1]),
+    Number(match[4]),
+    Number(match[5]),
+  );
+
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 function setDeadline(value) {
   const wrap = deadlineInput.closest(".date-input");
   const clearButton = wrap.querySelector("[data-clear-deadline]");
@@ -381,7 +453,7 @@ function setDeadline(value) {
   wrap.classList.toggle("has-value", hasValue);
 
   if (clearButton) {
-    clearButton.hidden = !hasValue;
+    clearButton.hidden = !hasValue || isTicketClosed;
   }
 }
 
@@ -547,7 +619,7 @@ function stepViewer(delta) {
 }
 
 function openDeleteModal(entry) {
-  if (isDeletingAttachment) {
+  if (isDeletingAttachment || isTicketClosed) {
     return;
   }
 
@@ -682,23 +754,29 @@ function createTile(entry) {
     }
   });
 
-  const removeIcon = document.createElement("img");
-  removeIcon.src = "../assets/icons/close.svg";
-  removeIcon.alt = "";
-
-  const removeButton = document.createElement("button");
-  removeButton.type = "button";
-  removeButton.className = "ticket-file__remove";
-  removeButton.setAttribute("aria-label", "Удалить файл");
-  removeButton.appendChild(removeIcon);
-  removeButton.addEventListener("click", () => openDeleteModal(entry));
-
   const fileName = document.createElement("span");
   fileName.className = "ticket-file__name";
   fileName.textContent = entry.name;
   fileName.title = entry.name;
 
-  tile.append(openButton, removeButton, fileName);
+  tile.append(openButton);
+
+  if (!isTicketClosed) {
+    const removeIcon = document.createElement("img");
+    removeIcon.src = "../assets/icons/close.svg";
+    removeIcon.alt = "";
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "ticket-file__remove";
+    removeButton.setAttribute("aria-label", "Удалить файл");
+    removeButton.appendChild(removeIcon);
+    removeButton.addEventListener("click", () => openDeleteModal(entry));
+
+    tile.append(removeButton);
+  }
+
+  tile.append(fileName);
   return tile;
 }
 
@@ -724,7 +802,7 @@ function createAttachmentEntry(attachment) {
 }
 
 async function addFiles(files) {
-  if (!ticketId || isUploadingFiles) {
+  if (!ticketId || isUploadingFiles || isTicketClosed) {
     return;
   }
 
@@ -814,35 +892,204 @@ async function addFiles(files) {
     updateFilesState();
   } finally {
     isUploadingFiles = false;
-    fileInput.disabled = false;
+    fileInput.disabled = isTicketClosed;
   }
 }
 
 function openReturnModal() {
-  setFieldError(returnReasonField, returnReasonError, false);
+  if (isReturningTicket || isTicketClosed) {
+    return;
+  }
+
+  setFieldError(
+    returnReasonField,
+    returnReasonError,
+    false,
+    DEFAULT_RETURN_ERROR,
+  );
   returnOverlay.classList.add("is-open");
   returnReasonInput.focus();
 }
 
-function closeReturnModal() {
+function closeReturnModal(force = false) {
+  if (isReturningTicket && !force) {
+    return;
+  }
+
   returnOverlay.classList.remove("is-open");
-  setFieldError(returnReasonField, returnReasonError, false);
+  setFieldError(
+    returnReasonField,
+    returnReasonError,
+    false,
+    DEFAULT_RETURN_ERROR,
+  );
 }
 
-function handleReturnSubmit() {
-  if (returnReasonInput.value.trim() === "") {
-    setFieldError(returnReasonField, returnReasonError, true);
+async function handleReturnSubmit() {
+  if (!ticketId || isReturningTicket) {
+    return;
+  }
+
+  const reason = returnReasonInput.value.trim();
+
+  if (reason === "") {
+    setFieldError(
+      returnReasonField,
+      returnReasonError,
+      true,
+      DEFAULT_RETURN_ERROR,
+    );
     returnReasonInput.focus();
     return;
   }
 
-  closeReturnModal();
+  let succeeded = false;
+  isReturningTicket = true;
+  returnSubmitButton.disabled = true;
+
+  try {
+    const response = await apiFetch(
+      "/api/tickets/" + encodeURIComponent(ticketId) + "/return",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ reason }),
+      },
+    );
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      const errorMessage = await readApiError(response, RETURN_ERROR_TEXT);
+      setFieldError(returnReasonField, returnReasonError, true, errorMessage);
+      return;
+    }
+
+    succeeded = true;
+    closeReturnModal(true);
+    window.location.href = getProjectUrl();
+  } catch (error) {
+    setFieldError(
+      returnReasonField,
+      returnReasonError,
+      true,
+      NETWORK_ERROR_TEXT,
+    );
+  } finally {
+    if (!succeeded) {
+      isReturningTicket = false;
+      returnSubmitButton.disabled = false;
+    }
+  }
 }
 
-function handleSaveClick() {
+async function handleSaveClick() {
+  if (
+    !ticketId ||
+    isTicketClosed ||
+    isSavingTicket ||
+    isConfirmingTicket ||
+    isReturningTicket
+  ) {
+    return;
+  }
+
   if (!isFormValid()) {
     showValidationErrors();
     return;
+  }
+
+  const payload = {
+    description: descriptionInput.value.trim(),
+    priority: PRIORITY_API[priorityInput.value] || null,
+    deadline: parseDeadlineInput(deadlineInput.value),
+    assigneeId: assigneeInput.value ? Number(assigneeInput.value) : null,
+  };
+
+  isSavingTicket = true;
+  saveButton.disabled = true;
+
+  try {
+    const response = await apiFetch(
+      "/api/tickets/" + encodeURIComponent(ticketId),
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      const errorMessage = await readApiError(response, SAVE_ERROR_TEXT);
+      showActionError(SAVE_ERROR_TITLE, errorMessage);
+      return;
+    }
+
+    ticketBanner.hidden = true;
+    await loadTicket();
+  } catch (error) {
+    showActionError(SAVE_ERROR_TITLE, NETWORK_ERROR_TEXT);
+  } finally {
+    isSavingTicket = false;
+    saveButton.disabled = submitAttempted && !isFormValid();
+  }
+}
+
+async function handleConfirmClick() {
+  if (
+    !ticketId ||
+    isTicketClosed ||
+    isConfirmingTicket ||
+    isSavingTicket ||
+    isReturningTicket
+  ) {
+    return;
+  }
+
+  let succeeded = false;
+  isConfirmingTicket = true;
+  confirmButton.disabled = true;
+
+  try {
+    const response = await apiFetch(
+      "/api/tickets/" + encodeURIComponent(ticketId) + "/confirm",
+      {
+        method: "POST",
+      },
+    );
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      const errorMessage = await readApiError(response, CONFIRM_ERROR_TEXT);
+      showActionError(CONFIRM_ERROR_TITLE, errorMessage);
+      return;
+    }
+
+    succeeded = true;
+    window.location.href = getProjectUrl();
+  } catch (error) {
+    showActionError(CONFIRM_ERROR_TITLE, NETWORK_ERROR_TEXT);
+  } finally {
+    if (!succeeded) {
+      isConfirmingTicket = false;
+      confirmButton.disabled = false;
+    }
   }
 }
 
@@ -1169,6 +1416,10 @@ function fillTicket(ticket) {
   const isAuthor = currentUserId !== null && ticket.authorId === currentUserId;
   const assigneeName = ticket.assignee ? getUserName(ticket.assignee) : "";
   const links = Array.isArray(ticket.links) ? ticket.links : [];
+  const awaitingReview =
+    ticket.bugStatus === "Fixed" && ticket.reviewStatus === "NotFixed";
+
+  isTicketClosed = ticket.reviewStatus === "Fixed";
 
   if (ticket.assignee) {
     developerNames.set(ticket.assignee.id, assigneeName);
@@ -1192,9 +1443,6 @@ function fillTicket(ticket) {
   setChip(bugStatusChip, ticket.bugStatus, BUG_STATUS_VIEW);
   setChip(reviewStatusChip, ticket.reviewStatus, REVIEW_STATUS_VIEW);
 
-  const awaitingReview =
-    ticket.bugStatus === "Fixed" && ticket.reviewStatus === "NotFixed";
-
   if (awaitingReview) {
     const who = assigneeName || "Ответственный";
     const release = ticket.release ? ` в релизе ${ticket.release}` : "";
@@ -1203,6 +1451,29 @@ function fillTicket(ticket) {
 
   statusBanner.hidden = !awaitingReview;
 
+  saveButton.hidden = isTicketClosed;
+
+  if (returnButton) {
+    returnButton.hidden = !awaitingReview;
+  }
+
+  if (confirmButton) {
+    confirmButton.hidden = !awaitingReview;
+  }
+
+  descriptionInput.disabled = isTicketClosed;
+  deadlineInput.disabled = isTicketClosed;
+  fileInput.disabled = isTicketClosed || isUploadingFiles;
+  addFileButton.hidden = isTicketClosed;
+
+  customSelects.forEach((select) => {
+    const trigger = select.querySelector(".custom-select__trigger");
+
+    if (trigger) {
+      trigger.disabled = isTicketClosed;
+    }
+  });
+
   if (ticket.assignee) {
     setSelectValue(
       assigneeSelect,
@@ -1210,6 +1481,8 @@ function fillTicket(ticket) {
       String(ticket.assignee.id),
       assigneeName,
     );
+  } else {
+    setSelectValue(assigneeSelect, assigneeInput, "", "Не назначен");
   }
 
   if (ticket.priority && PRIORITY_KEYS[ticket.priority]) {
@@ -1219,6 +1492,8 @@ function fillTicket(ticket) {
       PRIORITY_KEYS[ticket.priority],
       PRIORITY_VIEW[ticket.priority].text,
     );
+  } else {
+    setSelectValue(prioritySelect, priorityInput, "", "Не выбран");
   }
 
   setDeadline(formatDateTime(ticket.deadline));
@@ -1230,6 +1505,12 @@ function fillTicket(ticket) {
   returnSubtitle.textContent = assigneeName
     ? `Тикет ${number} вернётся к ответственному ${assigneeName}, статус бага сменится на «Не исправлен». Ему придёт уведомление.`
     : `Тикет ${number} вернётся к ответственному, статус бага сменится на «Не исправлен». Ему придёт уведомление.`;
+
+  entries.forEach((entry) => {
+    if (entry.isObjectUrl && entry.url) {
+      URL.revokeObjectURL(entry.url);
+    }
+  });
 
   entries.length = 0;
 
@@ -1309,6 +1590,11 @@ renderFiles();
 updateFilesState();
 ticketForm.addEventListener("submit", (event) => event.preventDefault());
 saveButton.addEventListener("click", handleSaveClick);
+
+if (confirmButton) {
+  confirmButton.addEventListener("click", handleConfirmClick);
+}
+
 customSelects.forEach(initSelect);
 
 document.addEventListener("click", (event) => {
@@ -1340,7 +1626,7 @@ if (returnButton) {
 }
 
 returnCloseButtons.forEach((button) => {
-  button.addEventListener("click", closeReturnModal);
+  button.addEventListener("click", () => closeReturnModal());
 });
 
 returnOverlay.addEventListener("click", (event) => {
@@ -1351,7 +1637,12 @@ returnOverlay.addEventListener("click", (event) => {
 
 returnReasonInput.addEventListener("input", () => {
   if (returnReasonInput.value.trim() !== "") {
-    setFieldError(returnReasonField, returnReasonError, false);
+    setFieldError(
+      returnReasonField,
+      returnReasonError,
+      false,
+      DEFAULT_RETURN_ERROR,
+    );
   }
 });
 
