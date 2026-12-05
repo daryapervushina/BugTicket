@@ -365,15 +365,33 @@ function renderTickets() {
 
     const titleCell = document.createElement("td");
 
-    if (
+    const isInProgress =
       ticket.bugStatus === "InProgress" &&
-      ticket.reviewStatus !== "Fixed"
-    ) {
+      ticket.reviewStatus !== "Fixed";
+
+    const isAwaitingReview =
+      ticket.bugStatus === "Fixed" &&
+      ticket.reviewStatus === "NotFixed";
+
+    const isClosed =
+      ticket.reviewStatus === "Fixed";
+
+    let ticketPage = null;
+
+    if (isClosed) {
+      ticketPage = "ticket_closed.html";
+    } else if (isAwaitingReview) {
+      ticketPage = "tester_ticket_view.html";
+    } else if (isInProgress) {
+      ticketPage = "tester_ticket_in_progress.html";
+    }
+
+    if (ticketPage) {
       const link = document.createElement("a");
 
       link.className = "data-table__link";
       link.href =
-        `tester_ticket_in_progress.html?id=${encodeURIComponent(ticket.id)}`;
+        `${ticketPage}?id=${encodeURIComponent(ticket.id)}`;
 
       link.textContent = ticket.title || "Без названия";
 
