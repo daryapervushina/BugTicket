@@ -9,6 +9,8 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "txt"];
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg"];
 const DEFAULT_FILES_ERROR = "Приложите хотя бы один файл";
+const LAST_FILE_DELETE_ERROR =
+  "Нельзя удалить последний файл. В тикете должен остаться хотя бы один файл.";
 const LOAD_ERROR_TITLE = "Не удалось загрузить тикет";
 const FORBIDDEN_TEXT = "Нет доступа к этому тикету.";
 const NOT_FOUND_TEXT = "Тикет не найден или недоступен.";
@@ -16,6 +18,10 @@ const SERVER_ERROR_TEXT = "Не удалось загрузить тикет. П
 const NETWORK_ERROR_TEXT = "Ошибка сети. Проверьте подключение к серверу.";
 const NO_TICKET_TEXT =
   "Не указан тикет. Откройте его из списка тикетов проекта.";
+const UPLOAD_ERROR_TEXT = "Не удалось загрузить файлы. Попробуйте позже.";
+const DELETE_ERROR_TEXT = "Не удалось удалить вложение. Попробуйте позже.";
+const FILES_FORBIDDEN_TEXT = "Нет прав на изменение вложений этого тикета.";
+const FILE_TOO_LARGE_TEXT = "Размер файлов превышает допустимый лимит.";
 
 const PRIORITY_KEYS = {
   High: "high",
@@ -131,17 +137,108 @@ let rejectedMessage = "";
 let viewerIndex = 0;
 let submitAttempted = false;
 let pendingDeleteEntry = null;
+let isUploadingFiles = false;
+let isDeletingAttachment = false;
 
 function logout() {
   window.BugTracker.logout();
 }
 
-function apiFetch(path) {
-  return fetch(API_BASE_URL + path, {
-    headers: {
+function apiFetch(path, options = {}) {
+  const headers = Object.assign(
+    {
       Authorization: "Bearer " + localStorage.getItem(TOKEN_KEY),
     },
-  });
+    options.headers,
+  );
+
+  return fetch(API_BASE_URL + path, Object.assign({}, options, { headers }));
+}
+
+function translateApiError(detail, fallback) {
+  if (!detail) {
+    return fallback;
+  }
+
+  const text = detail.trim();
+
+  if (text === "Attach at least one file.") {
+    return DEFAULT_FILES_ERROR;
+  }
+
+  if (/last attachment|at least one (?:file|attachment)/i.test(text)) {
+    return LAST_FILE_DELETE_ERROR;
+  }
+
+  const maxFilesMatch = text.match(
+    /^No more than (\d+) files can be attached\.$/i,
+  );
+
+  if (maxFilesMatch) {
+    return `Можно прикрепить не более ${maxFilesMatch[1]} файлов.`;
+  }
+
+  const unsupportedWithLimit = text.match(
+    /^File "(.+)" is not supported\. Allowed: PNG, JPG, TXT up to (\d+) MB\.$/i,
+  );
+
+  if (unsupportedWithLimit) {
+    return `Файл «${unsupportedWithLimit[1]}» не поддерживается. Допустимы PNG, JPG, TXT до ${unsupportedWithLimit[2]} МБ.`;
+  }
+
+  const unsupportedMatch = text.match(/^File "(.+)" is not supported\.$/i);
+
+  if (unsupportedMatch) {
+    return `Файл «${unsupportedMatch[1]}» не поддерживается или повреждён.`;
+  }
+
+  if (/closed|confirmed/i.test(text)) {
+    return "Нельзя изменять вложения закрытого тикета.";
+  }
+
+  if (/[А-Яа-яЁё]/.test(text)) {
+    return text;
+  }
+
+  return fallback;
+}
+
+async function readApiError(response, fallback) {
+  if (response.status === 403) {
+    return FILES_FORBIDDEN_TEXT;
+  }
+
+  if (response.status === 404) {
+    return NOT_FOUND_TEXT;
+  }
+
+  if (response.status === 413) {
+    return FILE_TOO_LARGE_TEXT;
+  }
+
+  try {
+    const data = await response.json();
+
+    if (data && typeof data.detail === "string" && data.detail.trim()) {
+      return translateApiError(data.detail, fallback);
+    }
+
+    if (data && data.errors && typeof data.errors === "object") {
+      const firstError = Object.values(data.errors).flat()[0];
+
+      if (typeof firstError === "string" && firstError.trim()) {
+        return translateApiError(firstError, fallback);
+      }
+    }
+
+    if (data && typeof data.title === "string" && data.title.trim()) {
+      return translateApiError(data.title, fallback);
+    }
+  } catch (error) {
+    return fallback;
+  }
+
+  return fallback;
 }
 
 function getProjectUrl() {
@@ -450,12 +547,20 @@ function stepViewer(delta) {
 }
 
 function openDeleteModal(entry) {
+  if (isDeletingAttachment) {
+    return;
+  }
+
   pendingDeleteEntry = entry;
   deleteText.textContent = `Файл ${entry.name} будет удалён без возможности восстановления.`;
   deleteOverlay.classList.add("is-open");
 }
 
-function closeDeleteModal() {
+function closeDeleteModal(force = false) {
+  if (isDeletingAttachment && !force) {
+    return;
+  }
+
   deleteOverlay.classList.remove("is-open");
   pendingDeleteEntry = null;
 }
@@ -477,14 +582,65 @@ function removeEntry(entry) {
   updateFilesState();
 }
 
-function handleDeleteConfirm() {
-  if (!pendingDeleteEntry) {
+async function handleDeleteConfirm() {
+  if (!pendingDeleteEntry || isDeletingAttachment) {
     return;
   }
 
   const entryToDelete = pendingDeleteEntry;
-  closeDeleteModal();
-  removeEntry(entryToDelete);
+
+  if (entryToDelete.id === null || entryToDelete.id === undefined) {
+    closeDeleteModal(true);
+    removeEntry(entryToDelete);
+    return;
+  }
+
+  isDeletingAttachment = true;
+  deleteConfirmButton.disabled = true;
+
+  try {
+    const response = await apiFetch(
+      "/api/tickets/" +
+        encodeURIComponent(ticketId) +
+        "/attachments/" +
+        encodeURIComponent(entryToDelete.id),
+      {
+        method: "DELETE",
+      },
+    );
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      const isLastFileError =
+        entries.length <= 1 &&
+        (response.status === 400 ||
+          response.status === 409 ||
+          response.status === 422);
+      const fallback = isLastFileError
+        ? LAST_FILE_DELETE_ERROR
+        : DELETE_ERROR_TEXT;
+
+      rejectedMessage = await readApiError(response, fallback);
+      updateFilesState();
+      closeDeleteModal(true);
+      return;
+    }
+
+    closeDeleteModal(true);
+    removeEntry(entryToDelete);
+    loadHistory();
+  } catch (error) {
+    rejectedMessage = NETWORK_ERROR_TEXT;
+    updateFilesState();
+    closeDeleteModal(true);
+  } finally {
+    isDeletingAttachment = false;
+    deleteConfirmButton.disabled = false;
+  }
 }
 
 function createTile(entry) {
@@ -554,7 +710,25 @@ function renderFiles() {
   });
 }
 
-function addFiles(files) {
+function createAttachmentEntry(attachment) {
+  return {
+    id: attachment.id,
+    name: attachment.fileName,
+    size: attachment.size,
+    url: "",
+    isImage: String(attachment.contentType || "").startsWith("image/"),
+    isObjectUrl: false,
+    file: null,
+    loading: null,
+  };
+}
+
+async function addFiles(files) {
+  if (!ticketId || isUploadingFiles) {
+    return;
+  }
+
+  const validFiles = [];
   const rejected = [];
 
   Array.from(files).forEach((file) => {
@@ -565,33 +739,83 @@ function addFiles(files) {
       return;
     }
 
+    if (file.size === 0) {
+      rejected.push(`${file.name} (пустой файл)`);
+      return;
+    }
+
     if (file.size > MAX_FILE_SIZE) {
       rejected.push(`${file.name} (больше 10 МБ)`);
       return;
     }
 
-    if (entries.length >= MAX_FILES) {
+    if (entries.length + validFiles.length >= MAX_FILES) {
       rejected.push(`${file.name} (максимум ${MAX_FILES} файлов)`);
       return;
     }
 
-    entries.push({
-      id: null,
-      name: file.name,
-      size: file.size,
-      url: URL.createObjectURL(file),
-      isImage: IMAGE_EXTENSIONS.includes(extension),
-      isObjectUrl: true,
-      file,
-      loading: null,
-    });
+    validFiles.push(file);
   });
 
-  rejectedMessage = rejected.length
+  const localRejectedMessage = rejected.length
     ? `Не добавлено: ${rejected.join(", ")}`
     : "";
-  renderFiles();
-  updateFilesState();
+
+  if (validFiles.length === 0) {
+    rejectedMessage = localRejectedMessage;
+    updateFilesState();
+    return;
+  }
+
+  const formData = new FormData();
+  validFiles.forEach((file) => {
+    formData.append("files", file);
+  });
+
+  isUploadingFiles = true;
+  fileInput.disabled = true;
+
+  try {
+    const response = await apiFetch(
+      "/api/tickets/" + encodeURIComponent(ticketId) + "/attachments",
+      {
+        method: "POST",
+        body: formData,
+      },
+    );
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
+    if (!response.ok) {
+      rejectedMessage = await readApiError(response, UPLOAD_ERROR_TEXT);
+      updateFilesState();
+      return;
+    }
+
+    const added = await response.json();
+    const newEntries = Array.isArray(added)
+      ? added.map(createAttachmentEntry)
+      : [];
+
+    newEntries.forEach((entry) => {
+      entries.push(entry);
+    });
+
+    rejectedMessage = localRejectedMessage;
+    renderFiles();
+    updateFilesState();
+    newEntries.filter((entry) => entry.isImage).forEach(loadPreview);
+    loadHistory();
+  } catch (error) {
+    rejectedMessage = NETWORK_ERROR_TEXT;
+    updateFilesState();
+  } finally {
+    isUploadingFiles = false;
+    fileInput.disabled = false;
+  }
 }
 
 function openReturnModal() {
@@ -1010,16 +1234,7 @@ function fillTicket(ticket) {
   entries.length = 0;
 
   (ticket.attachments || []).forEach((attachment) => {
-    entries.push({
-      id: attachment.id,
-      name: attachment.fileName,
-      size: attachment.size,
-      url: "",
-      isImage: String(attachment.contentType || "").startsWith("image/"),
-      isObjectUrl: false,
-      file: null,
-      loading: null,
-    });
+    entries.push(createAttachmentEntry(attachment));
   });
 
   renderFiles();
@@ -1143,7 +1358,7 @@ returnReasonInput.addEventListener("input", () => {
 returnSubmitButton.addEventListener("click", handleReturnSubmit);
 
 deleteCloseButtons.forEach((button) => {
-  button.addEventListener("click", closeDeleteModal);
+  button.addEventListener("click", () => closeDeleteModal());
 });
 
 deleteOverlay.addEventListener("click", (event) => {

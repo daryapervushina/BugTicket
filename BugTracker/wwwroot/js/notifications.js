@@ -106,14 +106,14 @@
       month: "2-digit",
       hour: "2-digit",
       minute: "2-digit",
-    }).format(date).replace(",", "");
+    })
+      .format(date)
+      .replace(",", "");
   }
 
   function notificationTitle(item) {
     const number = `#${item.ticketId}`;
-    const title = item.ticketTitle
-      ? ` «${item.ticketTitle}»`
-      : "";
+    const title = item.ticketTitle ? ` «${item.ticketTitle}»` : "";
 
     switch (item.type) {
       case "TicketCreated":
@@ -123,7 +123,7 @@
         return `Тикет ${number} взят в работу`;
 
       case "TicketFixed":
-        return `Тикет ${number} исправлен — требуется проверка`;
+        return `Тикет ${number} исправлен - требуется проверка`;
 
       case "TicketReturned":
         return `Тикет ${number} возвращён на доработку`;
@@ -193,10 +193,7 @@
       const meta = document.createElement("span");
       meta.className = "notification-item__meta";
 
-      meta.textContent = [
-        formatDate(item.createdAt),
-        item.projectName,
-      ]
+      meta.textContent = [formatDate(item.createdAt), item.projectName]
         .filter(Boolean)
         .join(" · ");
 
@@ -249,10 +246,7 @@
         `/api/notifications?page=${nextPage}&pageSize=${pageSize}`,
       );
 
-      if (
-        !Array.isArray(data.items) ||
-        !Number.isInteger(data.unreadCount)
-      ) {
+      if (!Array.isArray(data.items) || !Number.isInteger(data.unreadCount)) {
         throw new Error("Сервер вернул некорректный список уведомлений.");
       }
 
