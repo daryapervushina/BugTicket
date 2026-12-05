@@ -1,10 +1,261 @@
-.ticket-params .merge-request-chip {
-  justify-content: flex-start;
+.breadcrumbs a {
+  color: var(--text-secondary);
 }
 
-.ticket-params .merge-request-chip img {
-  width: 12px;
-  height: 12px;
+.breadcrumbs a:hover {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.closed-ticket-page {
+  max-width: 1180px;
+  padding: 24px 32px 40px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.back-link img {
+  width: 14px;
+  height: 10px;
+  object-fit: contain;
+}
+
+.back-link:hover {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.ticket-heading {
+  margin-bottom: 20px;
+}
+
+.ticket-heading h1 {
+  font-size: var(--font-size-28);
+  line-height: 34px;
+}
+
+.ticket-heading__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.ticket-heading__meta .chip,
+.closed-ticket-params .chip {
+  padding: 3px 8px;
+  font-size: 10px;
+}
+
+#ticket-message:not(:empty) {
+  margin: 12px 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.success-banner[hidden] {
+  display: none;
+}
+
+.closed-ticket-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-top: 18px;
+}
+
+.closed-ticket-description {
+  min-width: 0;
+  padding: 22px;
+}
+
+.closed-ticket-params {
+  min-width: 0;
+  padding: 22px 18px;
+}
+
+.description-block {
+  margin-top: 18px;
+}
+
+.description-block__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.description-block p {
+  margin-top: 7px;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lock-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
   object-fit: contain;
+}
+
+.closed-ticket-params .ticket-parameter > .chip {
+  align-self: flex-start;
+}
+
+.closed-ticket-params hr {
+  margin: 28px 0 16px;
+  border: 0;
+  border-top: 1px solid var(--border-default);
+}
+
+.closed-ticket-links a {
+  display: block;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.closed-ticket-created {
+  margin-top: 28px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.closed-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.attachment-tile {
+  width: 128px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.attachment-tile__preview {
+  display: grid;
+  width: 128px;
+  height: 84px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--background-surface);
+}
+
+.attachment-tile__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.attachment-tile__name {
+  display: block;
+  max-width: 128px;
+  overflow: hidden;
+  margin-top: 5px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-viewer[hidden],
+#viewer-image[hidden],
+#viewer-text[hidden] {
+  display: none;
+}
+
+.attachment-viewer {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0b101b;
+  color: #fff;
+}
+
+.attachment-viewer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.attachment-viewer__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.attachment-viewer__actions button {
+  padding: 8px 12px;
+  border: 1px solid #fff;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.attachment-viewer__stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+#viewer-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+#viewer-text {
+  width: min(900px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .closed-ticket-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .closed-ticket-page {
+    padding: 20px;
+  }
 }
