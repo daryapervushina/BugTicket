@@ -363,9 +363,26 @@ function renderTickets() {
 
     addTextCell(row, `#${ticket.id}`, "data-table__number");
 
-    // Пока страницы просмотра тикета не подключены к API,
-    // название выводится текстом.
-    addTextCell(row, ticket.title || "Без названия");
+    const titleCell = document.createElement("td");
+
+    if (
+      ticket.bugStatus === "InProgress" &&
+      ticket.reviewStatus !== "Fixed"
+    ) {
+      const link = document.createElement("a");
+
+      link.className = "data-table__link";
+      link.href =
+        `tester_ticket_in_progress.html?id=${encodeURIComponent(ticket.id)}`;
+
+      link.textContent = ticket.title || "Без названия";
+
+      titleCell.append(link);
+    } else {
+      titleCell.textContent = ticket.title || "Без названия";
+    }
+
+    row.append(titleCell);
 
     addChipCell(
       row,
