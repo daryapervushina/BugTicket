@@ -75,6 +75,7 @@
 .ticket-work-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+  align-items: start;
   gap: 16px;
   margin-top: 12px;
 }
@@ -115,6 +116,12 @@
   padding-left: 16px;
 }
 
+#description,
+#steps {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .lock-icon {
   display: block;
   width: 16px;
@@ -128,6 +135,10 @@
   padding: 20px 16px;
 }
 
+.ticket-parameter > .chip {
+  align-self: flex-start;
+}
+
 .ticket-params .filter-control,
 .status-select .input-field__control {
   width: 100%;
@@ -136,6 +147,18 @@
 .status-select .input-field__control {
   height: 36px;
   font-size: 12px;
+}
+
+.status-option {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+}
+
+#status[hidden] {
+  display: none;
 }
 
 .ticket-params hr {
@@ -149,23 +172,65 @@
   font-size: 12px;
 }
 
+#links-list {
+  display: grid;
+  gap: 5px;
+}
+
 .merge-request-chip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
   padding: 7px 8px;
   border-radius: var(--radius-md);
-  background: var(--brand-primary-subtle);
-  color: var(--brand-primary);
-  font-size: 10px;
+  background: var(--background-subtle);
 }
 
-.merge-request-chip button {
+.merge-request-chip__link {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand-primary);
+  font-size: 10px;
+  text-decoration: none;
+}
+
+.merge-request-chip__link:hover {
+  text-decoration: underline;
+}
+
+.merge-request-chip__icon {
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.merge-request-chip__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merge-request-chip__remove {
+  flex-shrink: 0;
+  padding: 0 2px;
   border: 0;
   background: transparent;
   color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
   cursor: pointer;
+}
+
+.merge-request-chip__remove:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .merge-request-input {
@@ -205,6 +270,114 @@
   line-height: 15px;
 }
 
+#message:not(:empty) {
+  margin: 12px 0;
+  color: var(--text-secondary);
+}
+
+#warning[hidden],
+.info-banner[hidden],
+#viewer[hidden],
+#viewer-image[hidden],
+#viewer-text[hidden] {
+  display: none;
+}
+
+#attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.attachment-tile {
+  width: 128px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.attachment-tile__preview {
+  display: grid;
+  width: 128px;
+  height: 84px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--background-subtle);
+}
+
+.attachment-tile__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.attachment-tile__name {
+  display: block;
+  overflow: hidden;
+  margin-top: 5px;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#viewer {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0b101b;
+  color: white;
+}
+
+.viewer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.viewer-bar button {
+  padding: 8px 12px;
+  border: 1px solid white;
+  border-radius: 8px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.viewer-stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+#viewer-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+#viewer-text {
+  width: min(900px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px;
+  background: white;
+  color: #111;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 900px) {
   .ticket-work-layout {
     grid-template-columns: 1fr;
@@ -223,28 +396,4 @@
   .ticket-heading__actions {
     flex-wrap: wrap;
   }
-}.ticket-work-layout { align-items: start; }
-.ticket-parameter > .chip { align-self: flex-start; }
-#description, #steps { white-space: pre-wrap; overflow-wrap: anywhere; }
-#message:not(:empty) { margin: 12px 0; color: var(--text-secondary); }
-#warning[hidden], #viewer[hidden], #viewer-image[hidden], #viewer-text[hidden] { display: none; }
-#attachments { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
-.attachment-tile { width: 128px; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
-.attachment-tile__preview { display: grid; width: 128px; height: 84px; place-items: center; overflow: hidden; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--background-subtle); }
-.attachment-tile__preview img { width: 100%; height: 100%; object-fit: contain; }
-.attachment-tile__name { display: block; overflow: hidden; margin-top: 5px; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-#viewer { position: fixed; z-index: 1000; inset: 0; display: flex; flex-direction: column; background: #0b101b; color: white; }
-.viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; }
-.viewer-bar button { padding: 8px 12px; border: 1px solid white; border-radius: 8px; background: transparent; color: white; cursor: pointer; }
-.viewer-stage { display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; padding: 24px; }
-#viewer-image { max-width: 100%; max-height: 100%; object-fit: contain; }
-#viewer-text { width: min(900px,100%); max-height: 100%; overflow: auto; padding: 24px; background: white; color: #111; white-space: pre-wrap; overflow-wrap: anywhere; }
-#links-list { display: grid; gap: 5px; }
-#links-list a { overflow-wrap: anywhere; }
-
-.status-option { width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; }
-#status[hidden] { display: none; }
-
-.info-banner[hidden] {
-  display: none;
 }

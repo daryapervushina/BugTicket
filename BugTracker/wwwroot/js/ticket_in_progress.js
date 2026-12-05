@@ -74,30 +74,92 @@
     $(id).className = `chip ${color}`;
     $(id).textContent = text;
   }
-  function renderLinks() {
-    $('links-list').replaceChildren();
-    links.forEach((value, i) => {
-      const box = document.createElement('div');
-      box.className = 'merge-request-chip';
-      const a = document.createElement('a');
-      a.href = value;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = value;
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.textContent = '×';
-      remove.setAttribute('aria-label', 'Удалить ссылку');
-      remove.disabled = busy || !canEdit();
-      remove.onclick = () => {
-        links.splice(i, 1);
-        renderLinks();
-        updateSaveButton();
-      };
-      box.append(a, remove);
-      $('links-list').append(box);
-    });
+  function formatCommitLink(value) {
+  try {
+    const url = new URL(value);
+    const parts = url.pathname.split("/").filter(Boolean);
+
+    const commitIndex = parts.indexOf("commit");
+
+    const requestIndex = parts.findIndex(
+      (part) => part === "pull" || part === "merge_requests",
+    );
+
+    const actionIndex =
+      commitIndex !== -1
+        ? commitIndex
+        : requestIndex;
+
+    const repositoryParts = actionIndex !== -1
+      ? parts.slice(0, actionIndex).filter((part) => part !== "-")
+      : parts.slice(0, 2);
+
+    const repository = repositoryParts.join("/");
+
+    if (commitIndex !== -1 && parts[commitIndex + 1]) {
+      const hash = parts[commitIndex + 1].slice(0, 7);
+
+      return `Commit ${hash} · ${repository}`;
+    }
+
+    if (requestIndex !== -1 && parts[requestIndex + 1]) {
+      const number = parts[requestIndex + 1];
+
+      return `Merge Request #${number} · ${repository}`;
+    }
+
+    return `${url.host}${url.pathname}`;
+  } catch {
+    return value;
   }
+}
+  function renderLinks() {
+  $("links-list").replaceChildren();
+
+  links.forEach((value, index) => {
+    const item = document.createElement("div");
+    item.className = "merge-request-chip";
+
+    const link = document.createElement("a");
+    link.href = value;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "merge-request-chip__link";
+    link.title = value;
+
+    const icon = document.createElement("img");
+    icon.className = "merge-request-chip__icon";
+    icon.src = "../assets/icons/blueArrow.svg";
+    icon.alt = "";
+
+    const text = document.createElement("span");
+    text.className = "merge-request-chip__text";
+    text.textContent = formatCommitLink(value);
+
+    link.append(icon, text);
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "merge-request-chip__remove";
+    removeButton.textContent = "×";
+    removeButton.setAttribute("aria-label", "Удалить ссылку");
+
+    removeButton.disabled = busy || !canEdit();
+
+    removeButton.addEventListener("click", () => {
+      if (busy || !canEdit()) {
+        return;
+      }
+
+      links.splice(index, 1);
+      renderLinks();
+      updateSaveButton();
+    });
+
+    item.append(link, removeButton);
+    $("links-list").append(item);
+  });
+}
   function safeLink(value) {
     try {
       const u = new URL(value);

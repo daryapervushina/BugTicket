@@ -94,18 +94,18 @@
   padding-left: 36px;
 }
 
-.priority-sort {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+.priority-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.priority-sort:focus-visible {
-  outline: 2px solid var(--brand-primary);
-  outline-offset: 3px;
+.priority-heading__arrow {
+  display: block;
+  width: 12px;
+  height: 9px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
 }
 
 .notification-button[hidden],
