@@ -444,22 +444,6 @@ function parseDeadlineInput(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-function updateDeadlineOverdue() {
-  const message = document.getElementById("deadline-overdue-message");
-  const deadline = parseDeadlineInput(deadlineInput.value);
-  const deadlineTime = deadline ? new Date(deadline).getTime() : NaN;
-
-  const overdue =
-    !isTicketClosed &&
-    Number.isFinite(deadlineTime) &&
-    deadlineTime < Date.now();
-
-  deadlineInput.classList.toggle("deadline-overdue", overdue);
-  message.hidden = !overdue;
-}
-
-deadlineInput.addEventListener("change", updateDeadlineOverdue);
-
 function setDeadline(value) {
   const wrap = deadlineInput.closest(".date-input");
   const clearButton = wrap.querySelector("[data-clear-deadline]");
@@ -467,7 +451,6 @@ function setDeadline(value) {
 
   deadlineInput.dataset.original = value;
   deadlineInput.value = value;
-  updateDeadlineOverdue();
   wrap.classList.toggle("has-value", hasValue);
 
   if (clearButton) {
