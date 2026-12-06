@@ -236,8 +236,15 @@ function handleRequestError(error) {
     return;
   }
 
+  const errorMessages = {
+  "Both developer and tester roles are required.":
+    "Чтобы сменить роль, обратитесь к администратору: вашему аккаунту должны быть назначены роли разработчика и тестировщика.",
+  };
+
   showMessage(
-    error.message || "Не удалось выполнить запрос.",
+    errorMessages[error.message] ||
+      error.message ||
+      "Не удалось выполнить запрос.",
   );
 }
 
