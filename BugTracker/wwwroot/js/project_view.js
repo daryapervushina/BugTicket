@@ -518,7 +518,7 @@ function updateControls() {
   renderSelectedDevelopers();
 
   if (project && project.publishedAt) {
-    publishButton.textContent = "✓ Опубликован";
+    publishButton.textContent = "Опубликован";
   } else {
     publishButton.textContent = "Опубликовать";
   }

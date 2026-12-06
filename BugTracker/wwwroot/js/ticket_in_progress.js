@@ -296,8 +296,27 @@
     $('deadline').classList.toggle('ticket-parameter__value--overdue', isOverdue);
     $('release').value = ticket.release || '';
     links = Array.isArray(ticket.links) ? [...ticket.links] : [];
+    const lastReturn = history
+      .filter(item => item.type === 'Returned')
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+
+    const returnAuthor = lastReturn
+      ? [lastReturn.actorFirstName, lastReturn.actorLastName]
+          .filter(Boolean)
+          .join(' ')
+      : '';
+
+    const returnDetails = [
+      lastReturn?.createdAt ? format(lastReturn.createdAt) : '',
+      returnAuthor,
+    ].filter(Boolean);
+
     $('warning').hidden = !(ticket.returnReason && ticket.bugStatus === 'InProgress');
-    $('return-reason').textContent = ticket.returnReason || '';
+    $('return-title').textContent = [
+  'Возвращён на доработку',
+  ...returnDetails,
+].join(' · ');
+$('return-reason').textContent = ticket.returnReason || '';
     renderHistory();
     renderAttachments(ticket.attachments);
     controls();

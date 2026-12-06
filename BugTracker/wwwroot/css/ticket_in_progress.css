@@ -401,3 +401,9 @@
 .ticket-parameter__value--overdue {
   color: #ef4444;
 }
+
+.warning-banner-asset {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}

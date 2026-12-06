@@ -166,7 +166,6 @@ window.createDeveloperPicker = function ({
   searchInput.addEventListener("input", () => {
     clearTimeout(searchTimer);
 
-    // Старый ответ не должен перезаписать результаты нового поиска.
     requestVersion += 1;
 
     searchTimer = setTimeout(runSearch, 250);
