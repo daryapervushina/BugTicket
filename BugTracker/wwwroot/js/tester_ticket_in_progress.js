@@ -449,13 +449,32 @@ function setDeadline(value) {
   const clearButton = wrap.querySelector("[data-clear-deadline]");
   const hasValue = value !== "";
 
+  deadlineInput.dataset.original = value;
   deadlineInput.value = value;
+  updateDeadlineOverdue();
+
   wrap.classList.toggle("has-value", hasValue);
 
   if (clearButton) {
     clearButton.hidden = !hasValue || isTicketClosed;
   }
 }
+
+function updateDeadlineOverdue() {
+  const message = document.getElementById("deadline-overdue-message");
+  const deadline = parseDeadlineInput(deadlineInput.value);
+  const deadlineTime = deadline ? new Date(deadline).getTime() : NaN;
+
+  const overdue =
+    !isTicketClosed &&
+    Number.isFinite(deadlineTime) &&
+    deadlineTime < Date.now();
+
+  deadlineInput.classList.toggle("deadline-overdue", overdue);
+  message.hidden = !overdue;
+}
+
+deadlineInput.addEventListener("change", updateDeadlineOverdue);
 
 function getExtension(name) {
   return name.split(".").pop().toLowerCase();
@@ -1456,9 +1475,13 @@ function fillTicket(ticket) {
         statusBannerIcon.src = "../assets/icons/info-warning.svg";
     }
 
-    statusBannerTitle.textContent = assigneeName
-    ? `Баг в разработке: ${assigneeName}`
-    : "Баг в разработке";
+   statusBannerTitle.textContent = ticket.bugStatus === "NotFixed"
+    ? "Баг не исправлен"
+    : assigneeName
+      ? `Баг в разработке: ${assigneeName}`
+      : "Баг в разработке";
+
+
 
     if (statusBannerText) {
         statusBannerText.textContent =
@@ -1582,7 +1605,7 @@ async function loadTicket() {
         return;
     }
 
-    if (ticket.bugStatus !== "InProgress") {
+    if (ticket.bugStatus !== "InProgress" && ticket.bugStatus !== "NotFixed") {
         showLoadError(
         "Тикет больше не находится в разработке. Откройте его из проекта.",
         );

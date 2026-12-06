@@ -364,7 +364,7 @@ function renderTickets() {
     const titleCell = document.createElement("td");
 
     const isInProgress =
-      ticket.bugStatus === "InProgress" &&
+      (ticket.bugStatus === "InProgress" || ticket.bugStatus === "NotFixed") &&
       ticket.reviewStatus !== "Fixed";
 
     const isAwaitingReview =

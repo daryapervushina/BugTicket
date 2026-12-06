@@ -17,6 +17,13 @@
     <link rel="stylesheet" href="../css/notifications.css" />
     <link rel="stylesheet" href="../css/ticket-create.css" />
     <link rel="stylesheet" href="../css/deadline-picker.css" />
+
+    <style>
+    .date-input.has-value .date-input__icon {
+      display: block;
+    }
+  </style>
+  
   </head>
   <body data-required-role="Tester">
     <script src="../js/role-guard.js"></script>
@@ -313,7 +320,7 @@
                   </div>
                 </div>
 
-                <div class="input-field">
+                <div class="input-field" id="deadline-field">
                   <label class="input-field__label" for="ticket-deadline"
                     >Дедлайн</label
                   >
@@ -328,17 +335,19 @@
                       readonly
                     />
                     <span class="date-input__icon" aria-hidden="true"></span>
-                    <button
-                      type="button"
-                      class="date-input__clear"
-                      data-clear-deadline
-                      aria-label="Очистить дедлайн"
-                      hidden
-                    >
-                      <img src="../assets/icons/close.svg" alt="" />
-                    </button>
                   </div>
                 </div>
+                <span
+                  class="deadline-overdue-message"
+                  id="deadline-overdue-message"
+                  hidden
+                  >Дедлайн просрочен</span>
+
+                  <span
+                      class="input-field__error"
+                      id="deadline-error"
+                      hidden
+                  ></span>
               </div>
 
               <div class="ticket-params__fix" id="ticket-fix-section" hidden>

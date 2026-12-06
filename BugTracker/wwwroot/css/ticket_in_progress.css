@@ -397,3 +397,7 @@
     flex-wrap: wrap;
   }
 }
+
+.ticket-parameter__value--overdue {
+  color: #ef4444;
+}

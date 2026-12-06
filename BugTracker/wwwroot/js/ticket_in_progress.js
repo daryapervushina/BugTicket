@@ -280,7 +280,20 @@
     $('status').value = ticket.bugStatus;
     $('status-text').textContent = statuses[ticket.bugStatus] || '—';
     $('assignee').textContent = ticket.assignee ? `${[ticket.assignee.firstName, ticket.assignee.lastName].filter(Boolean).join(' ')}${ticket.assignee.id === userId ? ' (вы)' : ''}` : 'Не назначен';
-    $('deadline').textContent = format(ticket.deadline);
+    const deadlineTime = ticket.deadline
+      ? new Date(ticket.deadline).getTime()
+      : NaN;
+
+    const isOverdue =
+      !ticket.closedAt &&
+      ticket.reviewStatus !== 'Fixed' &&
+      Number.isFinite(deadlineTime) &&
+      deadlineTime < Date.now();
+
+    $('deadline').textContent =
+      format(ticket.deadline) + (isOverdue ? ' · просрочен' : '');
+
+    $('deadline').classList.toggle('ticket-parameter__value--overdue', isOverdue);
     $('release').value = ticket.release || '';
     links = Array.isArray(ticket.links) ? [...ticket.links] : [];
     $('warning').hidden = !(ticket.returnReason && ticket.bugStatus === 'InProgress');
