@@ -19,8 +19,7 @@ const ticketSearch = document.getElementById("ticket-search");
 const statusFilter = document.getElementById("status-filter");
 const priorityFilter = document.getElementById("priority-filter");
 const hideClosed = document.getElementById("hide-closed");
-const prioritySortButton = document.getElementById("priority-sort");
-const sortIcon = document.getElementById("sort-icon");
+
 const ticketsBody = document.getElementById("tickets-body");
 
 const projectIdValue = new URLSearchParams(
@@ -34,7 +33,6 @@ const projectId = /^\d+$/.test(projectIdValue || "")
 let token = localStorage.getItem(TOKEN_KEY);
 let project = null;
 let tickets = [];
-let sortDirection = "desc";
 let busy = false;
 
 const bugLabels = {
@@ -323,7 +321,7 @@ function renderTickets() {
     if (a == null) return 1;
     if (b == null) return -1;
 
-    return sortDirection === "desc" ? b - a : a - b;
+    return b - a;
   });
 
   ticketsBody.replaceChildren();
@@ -502,12 +500,6 @@ createTicketButton.addEventListener("click", () => {
 
   window.location.href =
     `ticket-create.html?projectId=${encodeURIComponent(projectId)}`;
-});
-
-prioritySortButton.addEventListener("click", () => {
-  sortDirection = sortDirection === "desc" ? "asc" : "desc";
-  sortIcon.textContent = sortDirection === "desc" ? "↓" : "↑";
-  renderTickets();
 });
 
 ticketSearch.addEventListener("input", renderTickets);

@@ -1103,7 +1103,7 @@
   color: var(--text-tertiary);
 }
 
-.data-table__overdue {
+.data-table td.data-table__overdue {
   color: var(--status-danger);
 }
 

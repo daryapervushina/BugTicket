@@ -243,42 +243,94 @@
       .join(" ");
   }
 
+  function formatCommitLink(value) {
+  try {
+    const url = new URL(value);
+    const parts = url.pathname.split("/").filter(Boolean);
+
+    const commitIndex = parts.indexOf("commit");
+
+    const requestIndex = parts.findIndex(
+      (part) => part === "pull" || part === "merge_requests",
+    );
+
+    const actionIndex =
+      commitIndex !== -1
+        ? commitIndex
+        : requestIndex;
+
+    const repositoryParts = actionIndex !== -1
+      ? parts.slice(0, actionIndex).filter((part) => part !== "-")
+      : parts.slice(0, 2);
+
+    const repository = repositoryParts.join("/");
+
+    if (commitIndex !== -1 && parts[commitIndex + 1]) {
+      const hash = parts[commitIndex + 1].slice(0, 7);
+
+      return `Commit ${hash} · ${repository}`;
+    }
+
+    if (requestIndex !== -1 && parts[requestIndex + 1]) {
+      const number = parts[requestIndex + 1];
+
+      return `Merge Request #${number} · ${repository}`;
+    }
+
+    return `${url.host}${url.pathname}`;
+  } catch {
+    return value;
+  }
+}
+
   function renderLinks(links) {
-    elements.links.replaceChildren();
+  elements.links.replaceChildren();
 
-    if (!Array.isArray(links) || links.length === 0) {
-      elements.links.textContent = "—";
-      return;
-    }
-
-    links.forEach((value) => {
-      try {
-        const url = new URL(value);
-
-        if (
-          url.protocol !== "http:" &&
-          url.protocol !== "https:"
-        ) {
-          return;
-        }
-
-        const link = document.createElement("a");
-
-        link.href = url.href;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = value;
-
-        elements.links.append(link);
-      } catch {
-      }
-    });
-
-    if (!elements.links.children.length) {
-      elements.links.textContent = "—";
-    }
+  if (!Array.isArray(links) || links.length === 0) {
+    elements.links.textContent = "—";
+    return;
   }
 
+  links.forEach((value) => {
+    try {
+      const url = new URL(value);
+
+      if (
+        url.protocol !== "http:" &&
+        url.protocol !== "https:"
+      ) {
+        return;
+      }
+
+      const link = document.createElement("a");
+
+      link.className = "closed-ticket-link";
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.title = value;
+
+      const icon = document.createElement("img");
+
+      icon.className = "closed-ticket-link__icon";
+      icon.src = "../assets/icons/blueArrow.svg";
+      icon.alt = "";
+
+      const text = document.createElement("span");
+
+      text.className = "closed-ticket-link__text";
+      text.textContent = formatCommitLink(value);
+
+      link.append(icon, text);
+      elements.links.append(link);
+    } catch {
+    }
+  });
+
+  if (!elements.links.children.length) {
+    elements.links.textContent = "—";
+  }
+}
   function closeViewer() {
     elements.viewer.hidden = true;
     elements.viewerImage.removeAttribute("src");

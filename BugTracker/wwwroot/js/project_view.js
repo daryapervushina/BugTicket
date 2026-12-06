@@ -766,11 +766,6 @@ function addChipCell(row, text, className) {
   row.append(cell);
 }
 
-const prioritySortButton = document.getElementById("priority-sort");
-const prioritySortIcon = document.getElementById("priority-sort-icon");
-
-let prioritySort = "none";
-
 function renderTickets() {
   const search = ticketSearch.value.trim().toLowerCase();
   const selectedStatus = statusFilter.value;
@@ -816,34 +811,30 @@ function renderTickets() {
     );
   });
 
-  if (prioritySort !== "none") {
-    const priorityValues = {
-      Low: 1,
-      Medium: 2,
-      High: 3,
-    };
+  const priorityValues = {
+    High: 3,
+    Medium: 2,
+    Low: 1,
+  };
 
-    filteredTickets.sort((first, second) => {
-      const firstValue = priorityValues[first.priority];
-      const secondValue = priorityValues[second.priority];
+  filteredTickets.sort((first, second) => {
+    const firstValue = priorityValues[first.priority];
+    const secondValue = priorityValues[second.priority];
 
-      if (firstValue == null && secondValue == null) {
-        return 0;
-      }
+    if (firstValue == null && secondValue == null) {
+      return 0;
+    }
 
-      if (firstValue == null) {
-        return 1;
-      }
+    if (firstValue == null) {
+      return 1;
+    }
 
-      if (secondValue == null) {
-        return -1;
-      }
+    if (secondValue == null) {
+      return -1;
+    }
 
-      return prioritySort === "desc"
-        ? secondValue - firstValue
-        : firstValue - secondValue;
-    });
-  }
+    return secondValue - firstValue;
+  });
 
   ticketsBody.replaceChildren();
 
@@ -1000,24 +991,6 @@ statusFilter.addEventListener("change", renderTickets);
 priorityFilter.addEventListener("change", renderTickets);
 onlyMine.addEventListener("change", renderTickets);
 hideClosed.addEventListener("change", renderTickets);
-
-prioritySortButton.addEventListener("click", () => {
-  if (prioritySort === "none") {
-    prioritySort = "desc";
-    prioritySortIcon.textContent = "↓";
-    prioritySortButton.setAttribute("aria-sort", "descending");
-  } else if (prioritySort === "desc") {
-    prioritySort = "asc";
-    prioritySortIcon.textContent = "↑";
-    prioritySortButton.setAttribute("aria-sort", "ascending");
-  } else {
-    prioritySort = "none";
-    prioritySortIcon.textContent = "↕";
-    prioritySortButton.setAttribute("aria-sort", "none");
-  }
-
-  renderTickets();
-});
 
 if (!token) {
   window.location.href = "login.html";

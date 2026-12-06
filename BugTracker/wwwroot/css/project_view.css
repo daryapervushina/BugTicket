@@ -223,3 +223,17 @@
     width: 100%;
   }
 }
+
+.priority-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.priority-heading__arrow {
+  display: block;
+  width: 12px;
+  height: 9px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
