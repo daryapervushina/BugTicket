@@ -449,6 +449,7 @@ function setDeadline(value) {
   const clearButton = wrap.querySelector("[data-clear-deadline]");
   const hasValue = value !== "";
 
+  deadlineInput.dataset.original = value;
   deadlineInput.value = value;
   wrap.classList.toggle("has-value", hasValue);
 

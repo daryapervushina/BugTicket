@@ -38,8 +38,11 @@
   ];
   const DEFAULT_HOURS = 18;
   const DEFAULT_MINUTES = 0;
+  const DEADLINE_PAST_TEXT = "Дедлайн должен быть в будущем.";
 
   const deadlineInput = document.getElementById("ticket-deadline");
+  const deadlineField = document.getElementById("deadline-field");
+  const deadlineError = document.getElementById("deadline-error");
   const dateInputWrap = deadlineInput.closest(".date-input");
   const clearButton = dateInputWrap
     ? dateInputWrap.querySelector("[data-clear-deadline]")
@@ -96,6 +99,40 @@
     if (clearButton) {
       clearButton.hidden = !hasValue;
     }
+  }
+
+  function getDeadlineTime() {
+    const match = deadlineInput.value.match(
+      /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/,
+    );
+
+    if (!match) {
+      return null;
+    }
+
+    return new Date(
+      Number(match[3]),
+      Number(match[2]) - 1,
+      Number(match[1]),
+      Number(match[4]),
+      Number(match[5]),
+    ).getTime();
+  }
+
+  function updateDeadlineError() {
+    if (!deadlineField || !deadlineError) {
+      return;
+    }
+
+    const time = getDeadlineTime();
+    const changed =
+      deadlineInput.value !== (deadlineInput.dataset.original || "");
+    const hasError =
+      !deadlineInput.disabled && changed && time !== null && time <= Date.now();
+
+    deadlineField.classList.toggle("input-field--error", hasError);
+    deadlineError.textContent = DEADLINE_PAST_TEXT;
+    deadlineError.hidden = !hasError;
   }
 
   function notifyDeadlineChange() {
@@ -259,6 +296,7 @@
   }
 
   deadlineInput.addEventListener("click", openDate);
+  deadlineInput.addEventListener("change", updateDeadlineError);
   prevButton.addEventListener("click", () => shiftMonth(-1));
   nextButton.addEventListener("click", () => shiftMonth(1));
 
@@ -318,4 +356,6 @@
   });
 
   syncClearButton();
+  updateDeadlineError();
+  setInterval(updateDeadlineError, 1000);
 })();
