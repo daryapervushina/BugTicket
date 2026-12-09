@@ -20,7 +20,7 @@ let currentUserId = null;
 let projects = [];
 let isSwitchingRole = false;
 
-
+//декодирует данные JWT-токена
 function readJwtPayload(jwt) {
   try {
     const parts = jwt.split(".");
@@ -49,6 +49,7 @@ function readJwtPayload(jwt) {
   }
 }
 
+//проверяет ID пользователя и то, что роль в токене — тестировщик
 function initializeIdentity() {
   if (!token) {
     return false;
@@ -186,6 +187,7 @@ function formatCheckedAt(value) {
   }).format(date).replace(",", "");
 }
 
+//красивый формат юрл
 function formatRepository(value) {
   try {
     const url = new URL(value);
@@ -196,6 +198,7 @@ function formatRepository(value) {
   }
 }
 
+//создание карточки проекта
 function createProjectCard(project) {
   const card = document.createElement("article");
   card.className = "project-card";
@@ -261,6 +264,7 @@ function createProjectCard(project) {
 function renderProjects() {
   const search = projectSearch.value.trim().toLocaleLowerCase("ru");
 
+  //ищет проекты по имени и урл репозитория
   const filteredProjects = projects.filter((project) => {
     const name = String(project.name || "").toLocaleLowerCase("ru");
     const repository = String(
@@ -291,6 +295,7 @@ function renderProjects() {
     return;
   }
 
+  //показывает список и добавляет новые карточки
   emptyState.hidden = true;
   projectsList.hidden = false;
 
@@ -299,6 +304,7 @@ function renderProjects() {
   });
 }
 
+//загружает список проектов с сервера
 async function loadProjects() {
   projectsList.replaceChildren();
   projectsList.hidden = true;

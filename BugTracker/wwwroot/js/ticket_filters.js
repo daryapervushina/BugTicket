@@ -1,6 +1,7 @@
 (function () {
   const filterIds = ["status-filter", "priority-filter"];
 
+  //закрывает все пользовательские списки
   function closeAll(except = null) {
     document.querySelectorAll(".ticket-custom-select").forEach((item) => {
       if (item !== except) {
@@ -15,6 +16,7 @@
     });
   }
 
+  //пользовательский выпаадающий список на основе селект
   function initFilter(select) {
     if (!select) {
       return;
@@ -23,6 +25,7 @@
     const wrapper = document.createElement("div");
     wrapper.className = "custom-select ticket-custom-select";
 
+    //кнопка открытия списка
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className =
@@ -39,6 +42,7 @@
 
     trigger.append(text, arrow);
 
+    //контейнер вариантов списка
     const dropdown = document.createElement("div");
     dropdown.className = "custom-select__dropdown";
 
@@ -49,6 +53,7 @@
     select.hidden = true;
     select.tabIndex = -1;
 
+    //обновления текста кнопки при выборе варианта
     function updateText() {
       const selectedOption = select.selectedOptions[0];
 
@@ -57,6 +62,7 @@
         : "";
     }
 
+    //создание пользовательских кнопок
     function renderOptions() {
       dropdown.replaceChildren();
 
@@ -69,6 +75,7 @@
 
         optionButton.textContent = option.textContent.trim();
 
+        //при выборе - значение в исходный селект
         optionButton.addEventListener("click", () => {
           select.value = option.value;
 
@@ -85,6 +92,7 @@
       });
     }
 
+    //открытиеи закрытие списка при нажатии на кнопку
     trigger.addEventListener("click", () => {
       const isOpen = wrapper.classList.contains("is-open");
 
@@ -102,6 +110,7 @@
     updateText();
   }
 
+  //инициализация обоих фильторв
   filterIds.forEach((id) => {
     initFilter(document.getElementById(id));
   });

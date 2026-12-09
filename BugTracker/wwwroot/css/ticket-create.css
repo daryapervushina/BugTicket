@@ -611,4 +611,18 @@
   .ticket-page {
     min-height: calc(100vh - 56px);
   }
+
+  .ticket-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+}
+
+.breadcrumbs a {
+  color: #6b7280;
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover {
+  color: #4b5563;
 }

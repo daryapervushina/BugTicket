@@ -31,48 +31,68 @@ let pending = null;
 
 const developerSearch = document.getElementById("developer-search");
 const developerOptions = document.getElementById("developer-options");
+
 let selectedDeveloperMap = new Map();
 let developerSearchVersion = 0;
 let developerSearchTimer;
+
 function developerName(user) {
   return [user.firstName, user.lastName].filter(Boolean).join(" ") || `Разработчик #${user.id}`;
 }
+
+//закрывает результаты поиска и делает предыдущие запросы неактуальными
 function closeDeveloperOptions() {
   developerSearchVersion++;
   clearTimeout(developerSearchTimer);
   developerOptions.replaceChildren();
 }
+
+//загружает разработчиков по тексту из поля поиска
 async function searchDevelopers() {
-  if (!canChooseDevelopers()) return;
+  if (!canChooseDevelopers()) 
+    return;
   const version = ++developerSearchVersion;
   const query = new URLSearchParams({ q: developerSearch.value.trim() });
+
   try {
     const users = await apiRequest(`/api/users?${query}`);
-    if (version !== developerSearchVersion || !canChooseDevelopers() || document.activeElement !== developerSearch) return;
-    if (!Array.isArray(users)) throw new Error("Некорректный ответ поиска разработчиков.");
+    if (version !== developerSearchVersion || !canChooseDevelopers() || document.activeElement !== developerSearch) 
+      return;
+    if (!Array.isArray(users)) 
+      throw new Error("Некорректный ответ поиска разработчиков.");
+
     developerOptions.replaceChildren();
+
     if (!users.length) {
       const item = document.createElement("div");
       item.className = "developer-option";
       item.textContent = "Разработчики не найдены";
       developerOptions.append(item);
     }
+
     for (const user of users) {
       const id = Number(user.id);
-      if (!Number.isSafeInteger(id) || id <= 0) continue;
+      if (!Number.isSafeInteger(id) || id <= 0) 
+        continue;
+
       const label = document.createElement("label");
       label.className = "developer-option";
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = selectedDeveloperMap.has(id);
       checkbox.disabled = id === getAuthorId();
+
       checkbox.addEventListener("change", () => {
-        if (!canChooseDevelopers()) return;
-        if (checkbox.checked) selectedDeveloperMap.set(id, user);
-        else if (id !== getAuthorId()) selectedDeveloperMap.delete(id);
+        if (!canChooseDevelopers()) 
+          return;
+        if (checkbox.checked) 
+          selectedDeveloperMap.set(id, user);
+        else if (id !== getAuthorId()) 
+          selectedDeveloperMap.delete(id);
         onDevelopersChanged();
         renderSelectedDevelopers();
       });
+
       const developerText = user.email
         ? `${developerName(user)} · ${user.email}`
         : developerName(user);
@@ -91,18 +111,27 @@ async function searchDevelopers() {
   }
 }
 developerSearch.addEventListener("focus", searchDevelopers);
+
 developerSearch.addEventListener("input", () => {
   developerSearchVersion++;
   clearTimeout(developerSearchTimer);
   developerSearchTimer = setTimeout(searchDevelopers, 250);
 });
+
 document.addEventListener("click", (event) => {
   if (!event.target.closest(".developer-picker")) closeDeveloperOptions();
 });
 
-function getAuthorId() { return currentUserId; }
-function canChooseDevelopers() { return Boolean(token) && !isBusy && !pending && Number.isSafeInteger(currentUserId); }
-function onDevelopersChanged() {}
+function getAuthorId() { 
+  return currentUserId; 
+}
+function canChooseDevelopers() { 
+  return Boolean(token) && !isBusy && !pending && Number.isSafeInteger(currentUserId); 
+}
+function onDevelopersChanged() 
+{}
+
+//перерисовывает список выбранных разработчиков
 function renderSelectedDevelopers() {
   selectedDevelopers.replaceChildren();
   for (const [id, user] of selectedDeveloperMap) {
@@ -123,25 +152,28 @@ function renderSelectedDevelopers() {
       const button = document.createElement("button");
       button.type = "button"; button.className = "remove-developer"; button.textContent = "×";
       button.setAttribute("aria-label", `Удалить ${developerName(user)}`);
-      button.addEventListener("click", () => { if (!canChooseDevelopers()) return; selectedDeveloperMap.delete(id); closeDeveloperOptions(); renderSelectedDevelopers(); });
+      button.addEventListener("click", () => { if (!canChooseDevelopers()) 
+        return; selectedDeveloperMap.delete(id); closeDeveloperOptions(); renderSelectedDevelopers(); });
       item.append(button);
     }
     selectedDevelopers.append(item);
   }
 }
+//заполняет список выбранных разработчиков и загружает их имена
 async function renderAuthor() {
   const ids = pending?.body?.developerIds || [];
   selectedDeveloperMap = new Map([currentUserId, ...ids].map(id => [id, {id}]));
   renderSelectedDevelopers();
   try {
     const [me, users] = await Promise.all([apiRequest("/api/users/me"), apiRequest("/api/users")]);
-    if (Array.isArray(users)) for (const user of users) if (selectedDeveloperMap.has(user.id)) selectedDeveloperMap.set(user.id, user);
+    if (Array.isArray(users)) for (const user of users) if (selectedDeveloperMap.has(user.id)) 
+      selectedDeveloperMap.set(user.id, user);
     selectedDeveloperMap.set(currentUserId, me);
     renderSelectedDevelopers();
   } catch (error) { showMessage(error.message || "Не удалось загрузить имена разработчиков."); }
 }
 
-
+//читает данные из JWT-токена
 function readJwtPayload(jwt) {
   try {
     const parts = jwt.split(".");
@@ -170,6 +202,7 @@ function readJwtPayload(jwt) {
   }
 }
 
+//получает ID из токена и проверяет, что текущая роль — разработчик
 function initializeIdentity() {
   if (!token) {
     return false;
@@ -196,6 +229,7 @@ function showMessage(text) {
   projectMessage.textContent = text;
 }
 
+//проверка ссылки на репо
 function isValidRepository(value) {
   try {
     const url = new URL(value.trim());
@@ -219,6 +253,7 @@ function isFormValid() {
   );
 }
 
+//обновляет ошибки, доступность полей и тексты кнопок формы
 function updateFormState() {
   const repositoryHasError =
     repositoryTouched &&
@@ -259,6 +294,7 @@ function updateFormState() {
   }
 }
 
+//сохраняет данные незавершённого запроса в хранилище текущей вкладки
 function savePending() {
   sessionStorage.setItem(
     pendingStorageKey,
@@ -271,6 +307,7 @@ function clearPending() {
   pending = null;
 }
 
+//восстанавливает незавершенный запрос
 function restorePending() {
   try {
     const saved = sessionStorage.getItem(pendingStorageKey);
@@ -381,6 +418,7 @@ function handleError(error) {
   );
 }
 
+//создает проект
 async function createProject() {
   if (!pending) {
     pending = {
@@ -397,6 +435,7 @@ async function createProject() {
     savePending();
   }
 
+  //повторный запрос на создание
   if (pending.projectId) {
     return pending.projectId;
   }
@@ -421,6 +460,7 @@ async function createProject() {
   return result.id;
 }
 
+//публикует проект
 async function publishProject(projectId) {
   try {
     await apiRequest(`/api/projects/${projectId}/publish`, {
@@ -442,6 +482,7 @@ async function publishProject(projectId) {
   }
 }
 
+//управляет полным процессом: проверкой, созданием и при необходимости публикацией
 async function submitProject(shouldPublish) {
   if (isBusy || !token) {
     return;
@@ -474,6 +515,7 @@ async function submitProject(shouldPublish) {
 
     clearPending();
 
+    //после успеха открывается страница проекта
     window.location.href =
       `project_view.html?id=${encodeURIComponent(projectId)}`;
   } catch (error) {
@@ -496,6 +538,7 @@ repositoryInput.addEventListener("input", () => {
   updateFormState();
 });
 
+//покидает 
 repositoryInput.addEventListener("blur", () => {
   repositoryTouched = true;
   updateFormState();

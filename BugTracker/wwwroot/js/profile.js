@@ -20,6 +20,7 @@
     return;
   }
 
+  //заполнение профиля данными
   function fillProfile(user) {
     const firstName = (user.firstName || "").trim();
     const lastName = (user.lastName || "").trim();
@@ -30,6 +31,7 @@
       .filter(Boolean)
       .join(" ");
 
+      //для аватара
     const initials = [firstName, lastName]
       .filter(Boolean)
       .map((part) => part.charAt(0).toUpperCase())
@@ -44,6 +46,7 @@
       : "";
   }
 
+  //загружает данные текущего пользователя
   async function loadCurrentUser() {
     const token = localStorage.getItem(TOKEN_KEY);
 

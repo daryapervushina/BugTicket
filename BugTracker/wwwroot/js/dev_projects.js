@@ -32,6 +32,7 @@ let isBusy = false;
 
 let loadVersion = 0;
 
+//читает данные из JWT-токена, функция декодирует содержимое
 function readJwtPayload(jwt) {
   try {
     const parts = jwt.split(".");
@@ -60,6 +61,7 @@ function readJwtPayload(jwt) {
   }
 }
 
+//извлекает из токена идентификатор и роль пользователя
 function initializeIdentity() {
   if (!token) {
     return false;
@@ -88,6 +90,7 @@ function initializeIdentity() {
   return true;
 }
 
+//удаляет токен и роль, очищает текущую сессию
 function clearSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(ROLE_KEY);
@@ -99,11 +102,13 @@ function clearSession() {
   loadVersion += 1;
 }
 
+//перенаправляет на страницу входа и очищает сессию
 function redirectToLogin() {
   clearSession();
   window.location.href = "login.html";
 }
 
+//обновляет названия, описания и доступность кнопок в зависимости от роли
 function renderIdentity() {
   const isDeveloper = currentRole === "Developer";
 
@@ -138,6 +143,7 @@ function renderIdentity() {
   updateControls();
 }
 
+//управляет доступностью кнопок создания проекта и ссылки смены роли
 function updateControls() {
   const canCreate =
     Boolean(token) &&
@@ -153,11 +159,12 @@ function updateControls() {
   );
 }
 
+//выводит сообщение над списком проектов
 function showMessage(message) {
   projectsMessage.textContent = message;
 }
 
-
+//читает сообщение об ошибке из ответа сервера
 async function readError(response) {
   if (response.status === 401) {
     return "Сессия недействительна или истекла. Войдите повторно.";
@@ -195,6 +202,7 @@ async function readError(response) {
   return "Не удалось выполнить запрос. Попробуйте ещё раз.";
 }
 
+//отправляет авторизованный запрос к API и возвращает JSON
 async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers || {});
 
@@ -218,6 +226,7 @@ async function apiRequest(path, options = {}) {
   return response.json();
 }
 
+//обрабатывает ошибки запроса к API, в том числе недействительную сессию
 function handleRequestError(error) {
   if (error.status === 401) {
     clearSession();
@@ -248,7 +257,7 @@ function handleRequestError(error) {
   );
 }
 
-
+//отображает список проектов или экран пустого состояния
 function renderProjects(projects) {
   projectsList.replaceChildren();
 
@@ -322,6 +331,7 @@ function renderProjects(projects) {
   });
 }
 
+//загружает количество открытых тикетов для проекта разработчика
 async function loadDeveloperTicketCount(project) {
   if (!project.publishedAt) {
     return {
@@ -362,6 +372,7 @@ async function loadDeveloperTicketCount(project) {
   }
 }
 
+//загружает проекты и обновляет страницу
 async function loadProjects() {
   const version = ++loadVersion;
   const roleAtStart = currentRole;
@@ -409,7 +420,6 @@ async function loadProjects() {
     }
   }
 }
-
 
 function createProject() {
   if (
@@ -468,9 +478,11 @@ changeRoleLink.addEventListener("click", async (event) => {
     localStorage.setItem(TOKEN_KEY, response.token);
     localStorage.setItem(ROLE_KEY, response.role);
 
-    renderIdentity();
-
-    await loadProjects();
+    window.location.replace(
+      response.role === "Tester"
+        ? "tester_projects.html"
+        : "dev_projects.html",
+    );
   } catch (error) {
     if (!token) {
       changeRoleLink.hidden = true;
@@ -494,6 +506,8 @@ if (!token) {
   showMessage(
     "Не удалось определить пользователя. Нажмите «Выйти» и войдите повторно.",
   );
+} else if (currentRole === "Tester") {
+  window.location.replace("tester_projects.html");
 } else {
   renderIdentity();
   loadProjects();

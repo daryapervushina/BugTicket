@@ -14,6 +14,7 @@ window.createDeveloperPicker = function ({
   let searchTimer = null;
   let requestVersion = 0;
 
+  //собирает имя и фамилию
   function fullName(user) {
     const name = [user.firstName, user.lastName]
       .filter(Boolean)
@@ -23,6 +24,7 @@ window.createDeveloperPicker = function ({
     return name || `Разработчик #${user.id}`;
   }
 
+  //отправляет запрос к API для поиска разработчиков
   async function searchUsers(query) {
     const params = new URLSearchParams();
 
@@ -56,6 +58,7 @@ window.createDeveloperPicker = function ({
     return users;
   }
 
+  //отображает выбранных разработчиков
   function renderSelected() {
     listContainer.replaceChildren();
 
@@ -84,6 +87,7 @@ window.createDeveloperPicker = function ({
     });
   }
 
+  //показывает результаты поиска с флажками выбора
   function renderOptions(users) {
     optionsContainer.replaceChildren();
 
@@ -133,6 +137,7 @@ window.createDeveloperPicker = function ({
     });
   }
 
+  //запускает поиск разработчиков и отображает результаты
   async function runSearch() {
     if (!canEdit() || !getToken()) {
       return;
@@ -178,7 +183,9 @@ window.createDeveloperPicker = function ({
     }
   });
 
+  //возвращает функции для управления компонентом снаружи
   return {
+    //заменяет список выбранных разработчиков переданными пользователями
     setUsers(users) {
       selected.clear();
 
@@ -193,6 +200,7 @@ window.createDeveloperPicker = function ({
       renderSelected();
     },
 
+    //возвращает массив ID выбранных разработчиков
     getIds() {
       return Array.from(selected.keys());
     },
@@ -206,6 +214,7 @@ window.createDeveloperPicker = function ({
       optionsContainer.replaceChildren();
     },
 
+    //прямой доступ к функции поиска
     searchUsers,
   };
 };

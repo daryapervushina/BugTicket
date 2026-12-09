@@ -189,6 +189,31 @@ namespace BugTracker.Services
                 var removedMembers = project.Members
                     .Where(member => !developerIds.Contains(member.UserId)).ToList();
 
+                var removedUserIds = removedMembers
+                    .Select(member => member.UserId)
+                    .ToList();
+
+                if (removedUserIds.Count > 0)
+                {
+                    var tickets = await _db.Tickets
+                        .Where(ticket =>
+                            ticket.ProjectId == projectId &&
+                            ticket.AssigneeId != null &&
+                            removedUserIds.Contains(ticket.AssigneeId.Value) &&
+                            ticket.ClosedAt == null &&
+                            ticket.ReviewStatus != ReviewStatus.Fixed)
+                        .ToListAsync();
+
+                    foreach (var ticket in tickets)
+                    {
+                        ticket.AssigneeId = null;
+
+                        if (ticket.BugStatus == BugStatus.InProgress)
+                        {
+                            ticket.BugStatus = BugStatus.NotFixed;
+                        }
+                    }
+                }
                 foreach (var member in removedMembers)
                 {
                     _db.ProjectMembers.Remove(member);

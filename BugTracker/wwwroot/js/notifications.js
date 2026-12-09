@@ -29,6 +29,7 @@
 
   badge.hidden = true;
 
+  //создаёт общий контейнер и помещает в него кнопку уведомлений
   const container = document.createElement("div");
   container.className = "notifications-container";
 
@@ -54,6 +55,7 @@
 
   header.append(heading, readAllButton);
 
+  //элемент для сообщений о загрузке, ошибках и пустом списке
   const message = document.createElement("p");
   message.className = "notifications-message";
   message.setAttribute("role", "status");
@@ -80,6 +82,7 @@
     message.hidden = !text;
   }
 
+  //обновляет счётчик непрочитанных уведомлений и доступность кнопки
   function updateBadge() {
     badge.hidden = unreadCount <= 0;
     badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
@@ -111,6 +114,7 @@
       .replace(",", "");
   }
 
+  //создание текста уведомления
   function notificationTitle(item) {
     const number = `#${item.ticketId}`;
     const title = item.ticketTitle ? ` «${item.ticketTitle}»` : "";
@@ -136,6 +140,7 @@
     }
   }
 
+  //авторизованный запрос к апи
   async function request(path, options = {}) {
     const token = localStorage.getItem(tokenKey);
 
@@ -170,6 +175,7 @@
     return response.json();
   }
 
+  //перерисовывает список уведомлений
   function render() {
     list.replaceChildren();
 
@@ -179,6 +185,7 @@
       setMessage("");
     }
 
+    //кнопка уведомления, которая отображает заголовок, дату и проект
     items.forEach((item) => {
       const itemButton = document.createElement("button");
       itemButton.type = "button";
@@ -190,6 +197,7 @@
       title.className = "notification-item__title";
       title.textContent = notificationTitle(item);
 
+      //дата уведомления и название проекта, если есть
       const meta = document.createElement("span");
       meta.className = "notification-item__meta";
 
@@ -229,6 +237,7 @@
     updateBadge();
   }
 
+  //загружает страницу уведомлений и обновляет список
   async function loadPage(nextPage, append = false) {
     if (isLoading) {
       return;
@@ -259,6 +268,7 @@
       unreadCount = data.unreadCount;
 
       if (append) {
+        //добавляет новые уведомления, исключая уже загруженные ID
         const existingIds = new Set(items.map((item) => item.id));
 
         items = [
@@ -294,6 +304,7 @@
     }
   });
 
+  //запрос на прочтение всех уведомлений
   readAllButton.addEventListener("click", async () => {
     if (isLoading || unreadCount === 0) {
       return;
@@ -328,6 +339,7 @@
     }
   });
 
+  //при нпжптии вне нее
   document.addEventListener("click", (event) => {
     if (!container.contains(event.target)) {
       panel.hidden = true;
@@ -335,6 +347,7 @@
     }
   });
 
+  //по эскейп
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !panel.hidden) {
       panel.hidden = true;

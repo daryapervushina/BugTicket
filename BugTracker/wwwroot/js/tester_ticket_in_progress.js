@@ -98,9 +98,7 @@ const urlParams = new URLSearchParams(window.location.search);
 const ticketId = urlParams.get("id");
 
 const backLink = document.querySelector(".back-link");
-const breadcrumbProject = document.querySelector(
-  ".breadcrumbs span:nth-of-type(3)",
-);
+const breadcrumbProject = document.getElementById("breadcrumb-project");
 const breadcrumbTicket = document.querySelector(".breadcrumbs strong");
 const headerTitle = document.querySelector(".ticket-header__title");
 const saveButton = document.getElementById("save-ticket-btn");
@@ -1616,6 +1614,10 @@ async function loadTicket() {
 
     if (backLink) {
       backLink.href = getProjectUrl();
+    }
+
+    if (breadcrumbProject) {
+      breadcrumbProject.href = getProjectUrl();
     }
 
     fillTicket(ticket);

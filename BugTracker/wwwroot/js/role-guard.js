@@ -1,3 +1,4 @@
+//проверка роли пользователя и перенаправление на соответствующую страницу
 (function () {
   const TOKEN_KEY = "bugtracker_token";
   const ROLE_KEY = "bugtracker_role";
