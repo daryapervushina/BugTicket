@@ -15,7 +15,7 @@
   const CREATE_TESTER_URL = API_BASE_URL + "/api/admin/testers";
   const TOKEN_KEY = "bugtracker_token";
   const ROLE_KEY = "bugtracker_role";
-  const LOGIN_PAGE = "login.html";
+  const LOGIN_PAGE = "admin_login.html";
 
   const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const EMAIL_INVALID_TEXT = "Введите корректный email";
