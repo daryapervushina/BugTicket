@@ -20,7 +20,7 @@
     return;
   }
 
-  //заполнение профиля данными
+  //заполнение профиля данными 
   function fillProfile(user) {
     const firstName = (user.firstName || "").trim();
     const lastName = (user.lastName || "").trim();

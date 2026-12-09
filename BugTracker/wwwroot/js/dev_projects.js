@@ -32,7 +32,7 @@ let isBusy = false;
 
 let loadVersion = 0;
 
-//читает данные из JWT-токена, функция декодирует содержимое
+//читает данные из JWT-токена, функция декодирует содержимое 
 function readJwtPayload(jwt) {
   try {
     const parts = jwt.split(".");

@@ -88,6 +88,7 @@
     elements.message.textContent = text;
   }
 
+  //декодирует содержимое JWT-токена
   function readJwtPayload(jwt) {
     try {
       const parts = jwt.split(".");
@@ -134,6 +135,7 @@
     return true;
   }
 
+  //текст ошибки в зависимости от ответа сервера
   async function readError(response) {
     if (response.status === 401) {
       return "Сессия истекла. Войдите повторно.";
@@ -197,11 +199,13 @@
       .replace(",", "");
   }
 
+  //устанавливает текст и цветовой класс плашки
   function setChip(element, text, className) {
     element.className = `chip ${className}`;
     element.textContent = text;
   }
 
+  //настраивает ссылки на список проектов и проект в зависимости от роли
   function configureNavigation(projectId) {
     const listPage =
       currentRole === "Tester"
@@ -230,6 +234,7 @@
     elements.breadcrumbProject.href = projectUrl;
   }
 
+  //имя и фамилия автора события в истории
   function getActorName(item) {
     if (!item) {
       return "";
@@ -283,6 +288,7 @@
   }
 }
 
+//создает ссылки на коммиты и merge request
   function renderLinks(links) {
   elements.links.replaceChildren();
 
@@ -331,6 +337,7 @@
     elements.links.textContent = "—";
   }
 }
+  //закрытие просмотра вложения
   function closeViewer() {
     elements.viewer.hidden = true;
     elements.viewerImage.removeAttribute("src");
@@ -347,6 +354,7 @@
     objectUrls = [];
   }
 
+  //загрузка вложений
   async function fetchAttachment(attachment) {
     const response = await fetch(
       `/api/tickets/${ticketId}/attachments/${attachment.id}`,
@@ -364,6 +372,7 @@
     return response.blob();
   }
 
+  //просмотр изображения/тхт
   async function openViewer(attachment, blob, url) {
     viewerFile = {
       name: attachment.fileName || "attachment",
@@ -401,6 +410,7 @@
     elements.viewerClose.focus();
   }
 
+  //плитки вложений
   function renderAttachments(attachments) {
     elements.attachments.replaceChildren();
 
@@ -412,6 +422,7 @@
       return;
     }
 
+    //создание плиток для каждого вложения
     attachments.forEach(async (attachment) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -431,6 +442,7 @@
       elements.attachments.append(button);
 
       try {
+        //загрузка файла и создание URL для просмотра
         const blob = await fetchAttachment(attachment);
         const url = URL.createObjectURL(blob);
 
@@ -471,6 +483,7 @@
     });
   }
 
+  //заполнение страницы данными тикета
   function renderTicket(ticket, history) {
     const creation = history.find(
       (item) =>
@@ -592,6 +605,7 @@
     configureNavigation(ticket.projectId);
   }
 
+  //название для навигационной цепочки
   async function loadProjectName(projectId) {
     try {
       const project = await apiRequest(`/api/projects/${projectId}`);
@@ -601,6 +615,7 @@
     }
   }
 
+  //загрузка тикета пооотом его истории
   async function loadTicket() {
     showMessage("Загрузка тикета…");
 

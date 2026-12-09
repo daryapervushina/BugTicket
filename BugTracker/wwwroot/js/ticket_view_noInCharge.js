@@ -27,6 +27,7 @@ const attachmentsElement = document.getElementById("ticket-attachments");
 
 const takeButton = document.getElementById("take-ticket");
 const assignmentBanner = document.getElementById("assignment-banner");
+
 const assignmentBannerTitle = document.getElementById(
   "assignment-banner-title",
 );
@@ -34,6 +35,7 @@ const assignmentBannerTitle = document.getElementById(
 const assignmentBannerText = document.getElementById(
   "assignment-banner-text",
 );
+
 const responsibleElement = document.getElementById("responsible");
 const bugStatusSelect = document.getElementById("bug-status-select");
 
@@ -105,6 +107,7 @@ function readJwtPayload(jwt) {
   }
 }
 
+//получает ID пользователя из токена и проверяет роль разработчика
 function initializeIdentity() {
   const payload = token ? readJwtPayload(token) : null;
   const userId = Number(payload?.sub);
@@ -217,6 +220,7 @@ function setChip(element, text, className) {
   element.textContent = text;
 }
 
+// проверяет, может ли текущий разработчик взять тикет в работу
 function canTakeTicket() {
   return Boolean(
     token &&
@@ -231,6 +235,7 @@ function canTakeTicket() {
   );
 }
 
+//обновляет доступность кнопки
 function updateControls() {
   takeButton.disabled = isBusy || !canTakeTicket();
 
@@ -244,9 +249,10 @@ function updateControls() {
     assignmentBannerTitle.textContent = "Тикет никому не назначен";
     assignmentBannerText.textContent =
       "Возьмите его в работу - вы станете ответственным, статус бага сменится на «В разработке».";
-}
+  }
 }
 
+// оздаёт ссылки на коммиты
 function renderLinks(links) {
   parameterLinks.replaceChildren();
 
@@ -283,9 +289,11 @@ const attachmentViewer = document.getElementById("attachment-viewer");
 const attachmentViewerInfo = document.getElementById("attachment-viewer-info");
 const attachmentViewerImage = document.getElementById("attachment-viewer-image");
 const attachmentViewerText = document.getElementById("attachment-viewer-text");
+
 const attachmentViewerDownload = document.getElementById(
   "attachment-viewer-download",
 );
+
 const attachmentViewerClose = document.getElementById(
   "attachment-viewer-close",
 );
@@ -293,13 +301,16 @@ const attachmentViewerClose = document.getElementById(
 let attachmentUrls = [];
 let selectedAttachment = null;
 let selectedAttachmentUrl = null;
+
 let attachmentRenderVersion = 0;
 
+//освобождает временные ссылки на вложения
 function revokeAttachmentUrls() {
   attachmentUrls.forEach((url) => URL.revokeObjectURL(url));
   attachmentUrls = [];
 }
 
+//преобразует размер файла в байты, килобайты или мегабайты
 function formatFileSize(size) {
   if (!Number.isFinite(size) || size < 0) {
     return "";
@@ -316,6 +327,7 @@ function formatFileSize(size) {
   return `${(size / (1024 * 1024)).toFixed(1)} МБ`;
 }
 
+//загружает содержимое вложения с сервера
 async function fetchAttachmentBlob(attachment) {
   if (!token) {
     throw new Error("Сессия истекла. Войдите повторно.");
@@ -415,6 +427,7 @@ document.addEventListener("keydown", (event) => {
 
 window.addEventListener("pagehide", revokeAttachmentUrls);
 
+//создаёт плитки вложений и загружает их содержимое
 async function renderAttachments(attachments) {
   const version = ++attachmentRenderVersion;
 
@@ -445,6 +458,7 @@ async function renderAttachments(attachments) {
     button.append(preview, name);
     attachmentsElement.append(button);
 
+    //загружает файл и создаёт временную ссылку на него
     fetchAttachmentBlob(attachment)
       .then((blob) => {
         if (version !== attachmentRenderVersion) {
@@ -476,6 +490,7 @@ async function renderAttachments(attachments) {
 
         button.disabled = false;
 
+        //при нажатии открывает загруженное вложение
         button.addEventListener("click", async () => {
           try {
             await openAttachment(attachment, blob, objectUrl);
@@ -495,6 +510,7 @@ async function renderAttachments(attachments) {
   });
 }
 
+//заполняет страницу загруженными данными тикета
 function renderTicket() {
   titleElement.textContent = `#${ticket.id} ${ticket.title}`;
   breadcrumbTicket.textContent = `Тикет #${ticket.id}`;
@@ -542,6 +558,7 @@ function renderTicket() {
     chipClasses[ticket.priority] || "chip--neutral",
   );
 
+  //показывает ответственного или текст «Не назначен»
   if (ticket.assignee) {
     const fullName = [
       ticket.assignee.firstName,
@@ -561,6 +578,7 @@ function renderTicket() {
     responsibleElement.classList.add("parameter__value--muted");
   }
 
+  //заполняет дедлайн, релиз, ссылки и вложения
   parameterDeadline.textContent = ticket.deadline
     ? formatDate(ticket.deadline)
     : "Не установлен";
@@ -572,8 +590,10 @@ function renderTicket() {
 
   createdElement.textContent =
     `Тикет создан ${formatDate(ticket.createdAt)} · Автор #${ticket.authorId}`;
-    loadTicketAuthor();
 
+  loadTicketAuthor();
+
+  //настраивает ссылки возврата к проекту
   backToProject.href =
     `project_view.html?id=${encodeURIComponent(ticket.projectId)}`;
 
@@ -582,6 +602,7 @@ function renderTicket() {
   updateControls();
 }
 
+//загружает название проекта для навигационной цепочки.
 async function loadProjectName(projectId) {
   try {
     const project = await apiRequest(`/api/projects/${projectId}`);
@@ -591,6 +612,7 @@ async function loadProjectName(projectId) {
   }
 }
 
+//загружает данные тикета и обновляет страницу
 async function loadTicket() {
   isBusy = true;
   updateControls();
@@ -618,6 +640,7 @@ async function loadTicket() {
   }
 }
 
+//отправляет запрос на взятие тикета в работу
 takeButton.addEventListener("click", async () => {
   if (isBusy || !canTakeTicket()) {
     return;
@@ -634,8 +657,8 @@ takeButton.addEventListener("click", async () => {
 
     window.location.href =
       `ticket_in_progress.html?id=${encodeURIComponent(ticketId)}`;
-    } catch (error) {
-      showMessage(error.message);
+  } catch (error) {
+    showMessage(error.message);
 
     if (error.status === 409) {
       try {
@@ -676,6 +699,7 @@ if (!token) {
   loadTicket();
 }
 
+//получает имя автора тикета из события создания в истории
 async function loadTicketAuthor() {
   try {
     const history = await apiRequest(

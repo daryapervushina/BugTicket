@@ -8,9 +8,11 @@ const MAX_FILES = 10;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "txt"];
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg"];
+
 const DEFAULT_FILES_ERROR = "Приложите хотя бы один файл";
 const LAST_FILE_DELETE_ERROR =
   "Нельзя удалить последний файл. В тикете должен остаться хотя бы один файл.";
+
 const LOAD_ERROR_TITLE = "Не удалось загрузить тикет";
 const SAVE_ERROR_TITLE = "Не удалось сохранить изменения";
 const CONFIRM_ERROR_TITLE = "Не удалось подтвердить исправление";
@@ -20,18 +22,30 @@ const ACTION_FORBIDDEN_TEXT = "Нет прав на изменение этог�
 const NOT_FOUND_TEXT = "Тикет не найден или недоступен.";
 const SERVER_ERROR_TEXT = "Не удалось загрузить тикет. Попробуйте позже.";
 const SAVE_ERROR_TEXT = "Не удалось сохранить изменения. Попробуйте позже.";
+
 const CONFIRM_ERROR_TEXT =
   "Не удалось подтвердить исправление. Попробуйте позже.";
+
 const RETURN_ERROR_TEXT =
   "Не удалось вернуть тикет на доработку. Попробуйте позже.";
-const NETWORK_ERROR_TEXT = "Ошибка сети. Проверьте подключение к серверу.";
+
+const NETWORK_ERROR_TEXT =
+  "Ошибка сети. Проверьте подключение к серверу.";
+
 const NO_TICKET_TEXT =
   "Не указан тикет. Откройте его из списка тикетов проекта.";
-const UPLOAD_ERROR_TEXT = "Не удалось загрузить файлы. Попробуйте позже.";
-const DELETE_ERROR_TEXT = "Не удалось удалить вложение. Попробуйте позже.";
+
+const UPLOAD_ERROR_TEXT =
+  "Не удалось загрузить файлы. Попробуйте позже.";
+
+const DELETE_ERROR_TEXT =
+  "Не удалось удалить вложение. Попробуйте позже.";
+
 const FILE_TOO_LARGE_TEXT = "Слишком большой объём файлов.";
+
 const FILE_NOT_SUPPORTED_TEXT =
   "Один из файлов не поддерживается. Допустимы PNG, JPG и TXT до 10 МБ, файл не должен быть пустым.";
+
 const DEFAULT_RETURN_ERROR = "Обязательное поле";
 
 const FIELD_ERROR_TEXTS = {
@@ -72,7 +86,7 @@ const PRIORITY_VIEW = {
 
 const BUG_STATUS_VIEW = {
   NotFixed: { text: "Не исправлен", className: "chip--danger" },
-  InProgress: { text: "В разработке", className: "chip--info" },
+  InProgress: { text: "В разработке", className: "chip--warning" },
   Fixed: { text: "Исправлен", className: "chip--success" },
 };
 
@@ -91,29 +105,36 @@ const HISTORY_TEXTS = {
   Confirmed: "исправление подтверждено",
 };
 
+//разделяет подробности истории по названиям изменённых полей
 const HISTORY_DETAIL_SPLIT =
   /\n(?=(?:Bug status|Release|Links|Description|Priority|Deadline|Assignee ID|Attachments added|Attachment deleted): )/;
 
+//получает ID тикета из адресной строки
 const urlParams = new URLSearchParams(window.location.search);
 const ticketId = urlParams.get("id");
 
+//элементы навигации и заголовка тикета
 const backLink = document.querySelector(".back-link");
 const breadcrumbProject = document.getElementById("breadcrumb-project");
 const breadcrumbTicket = document.querySelector(".breadcrumbs strong");
 const headerTitle = document.querySelector(".ticket-header__title");
+
 const saveButton = document.getElementById("save-ticket-btn");
 const returnButton = document.getElementById("return-ticket-btn");
 const confirmButton = document.getElementById("confirm-ticket-btn");
 const ticketForm = document.querySelector(".ticket-form");
+
 const ticketCreated = document.getElementById("ticket-created");
 const metaBugStatus = document.getElementById("ticket-meta-bug-status");
 const metaReviewStatus = document.getElementById("ticket-meta-review-status");
 const metaPriority = document.getElementById("ticket-meta-priority");
+
 const statusBanner = document.getElementById("ticket-status-banner");
 const statusBannerTitle = document.getElementById("status-banner-title");
 const ticketBanner = document.getElementById("ticket-banner");
 const bannerTitle = ticketBanner.querySelector(".banner__title");
 const bannerText = ticketBanner.querySelector(".banner__text");
+
 const titleValue = document.getElementById("ticket-title-value");
 const descriptionInput = document.getElementById("ticket-description");
 const stepsValue = document.getElementById("ticket-steps-value");
@@ -122,21 +143,25 @@ const reviewStatusChip = document.getElementById("review-status-chip");
 const assigneeInput = document.getElementById("ticket-assignee");
 const priorityInput = document.getElementById("ticket-priority");
 const deadlineInput = document.getElementById("ticket-deadline");
+
 const fixSection = document.getElementById("ticket-fix-section");
 const releaseValue = document.getElementById("ticket-release-value");
 const linksList = document.getElementById("ticket-links-list");
 const paramsCreated = document.getElementById("ticket-params-created");
 const historyList = document.getElementById("ticket-history-list");
+
 const customSelects = document.querySelectorAll(".custom-select");
 const assigneeSelect = document.getElementById("assignee-select");
 const prioritySelect = document.getElementById("priority-select");
 const assigneeDropdown = assigneeSelect.querySelector(
   ".custom-select__dropdown",
 );
+
 const fileInput = document.getElementById("ticket-files");
 const filesList = document.getElementById("ticket-files-list");
 const addFileButton = document.getElementById("ticket-add-file");
 const filesError = document.getElementById("ticket-files-error");
+
 const viewer = document.getElementById("file-viewer");
 const viewerStage = document.getElementById("viewer-stage");
 const viewerInfo = document.getElementById("viewer-info");
@@ -145,6 +170,7 @@ const viewerDownload = document.getElementById("viewer-download");
 const viewerClose = document.getElementById("viewer-close");
 const viewerPrev = document.getElementById("viewer-prev");
 const viewerNext = document.getElementById("viewer-next");
+
 const returnOverlay = document.getElementById("return-ticket-overlay");
 const returnSubtitle = document.getElementById("return-modal-subtitle");
 const returnReasonField = document.getElementById("return-reason-field");
@@ -152,6 +178,7 @@ const returnReasonInput = document.getElementById("return-reason-input");
 const returnReasonError = document.getElementById("return-reason-error");
 const returnSubmitButton = document.getElementById("return-ticket-submit");
 const returnCloseButtons = document.querySelectorAll("[data-close-return]");
+
 const deleteOverlay = document.getElementById("delete-attachment-overlay");
 const deleteText = document.getElementById("delete-attachment-text");
 const deleteConfirmButton = document.getElementById(
@@ -182,6 +209,7 @@ function logout() {
   window.BugTracker.logout();
 }
 
+//отправляет запрос с токеном пользователя
 function apiFetch(path, options = {}) {
   const headers = Object.assign(
     {
@@ -193,6 +221,7 @@ function apiFetch(path, options = {}) {
   return fetch(API_BASE_URL + path, Object.assign({}, options, { headers }));
 }
 
+//возвращает текст ошибки для первого поля из ответа сервера
 function getFieldErrorText(data) {
   if (!data || !data.errors) {
     return "";
@@ -204,6 +233,7 @@ function getFieldErrorText(data) {
   return FIELD_ERROR_TEXTS[name] || BAD_DATA_TEXT;
 }
 
+//переводит известные подробные ошибки сервера
 function getDetailText(data) {
   const detail = (data && data.detail) || "";
 
@@ -238,6 +268,7 @@ function getDetailText(data) {
   return "";
 }
 
+//выбирает сообщение об ошибке с учётом HTTP-статуса и ответа сервера
 async function readApiError(response, fallback) {
   if (response.status === 404) {
     return NOT_FOUND_TEXT;
@@ -270,6 +301,7 @@ async function readApiError(response, fallback) {
   return fallback;
 }
 
+//возвращает адрес проекта или списка проектов, если ID проекта ещё неизвестен
 function getProjectUrl() {
   if (!projectId) {
     return PROJECTS_PAGE;
@@ -278,22 +310,26 @@ function getProjectUrl() {
   return PROJECT_PAGE + "?id=" + encodeURIComponent(projectId);
 }
 
+//устанавливает начальный адрес кнопки возврата
 function initNavigation() {
   if (backLink) {
     backLink.href = PROJECTS_PAGE;
   }
 }
 
+//показывает плашку с заголовком и текстом ошибки
 function showActionError(title, message) {
   bannerTitle.textContent = title;
   bannerText.textContent = message;
   ticketBanner.hidden = false;
 }
 
+//показывает плашку ошибки загрузки тикета
 function showLoadError(message) {
   showActionError(LOAD_ERROR_TITLE, message);
 }
 
+//добавляет или убирает оформление ошибки у поля
 function setFieldError(field, errorElement, hasError, message) {
   field.classList.toggle("input-field--error", hasError);
 
@@ -304,15 +340,18 @@ function setFieldError(field, errorElement, hasError, message) {
   errorElement.hidden = !hasError;
 }
 
+//проверяет, приложен ли хотя бы один файл
 function isFormValid() {
   return entries.length > 0;
 }
 
+//возвращает исходные тексты плашки
 function resetBanner() {
   bannerTitle.textContent = defaultBannerTitle;
   bannerText.textContent = defaultBannerText;
 }
 
+//обновляет ошибку и кнопку сохранения после попытки отправки формы
 function updateFormState() {
   if (!submitAttempted) {
     return;
@@ -324,10 +363,12 @@ function updateFormState() {
   saveButton.disabled = !valid || isSavingTicket;
 }
 
+//закрывает все пользовательские выпадающие списки
 function closeSelects() {
   customSelects.forEach((select) => select.classList.remove("is-open"));
 }
 
+//настраивает открытие списка и выбор одного из его вариантов
 function initSelect(select) {
   const trigger = select.querySelector(".custom-select__trigger");
   const text = select.querySelector(".custom-select__text");
@@ -363,6 +404,7 @@ function initSelect(select) {
   });
 }
 
+//устанавливает значение и подпись пользовательского списка
 function setSelectValue(select, hidden, value, label) {
   const text = select.querySelector(".custom-select__text");
   hidden.value = value;
@@ -398,6 +440,7 @@ function parseDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+//форматирует дату и время с указанием года
 function formatDateTime(value) {
   const date = parseDate(value);
 
@@ -408,6 +451,7 @@ function formatDateTime(value) {
   return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+//форматирует дату и время без года
 function formatShortDateTime(value) {
   const date = parseDate(value);
 
@@ -442,6 +486,7 @@ function parseDeadlineInput(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+//заполняет поле дедлайна и обновляет кнопку очистки
 function setDeadline(value) {
   const wrap = deadlineInput.closest(".date-input");
   const clearButton = wrap.querySelector("[data-clear-deadline]");
@@ -458,6 +503,7 @@ function setDeadline(value) {
   }
 }
 
+//проверяет просрочку и обновляет оформление поля
 function updateDeadlineOverdue() {
   const message = document.getElementById("deadline-overdue-message");
   const deadline = parseDeadlineInput(deadlineInput.value);
@@ -478,6 +524,7 @@ function getExtension(name) {
   return name.split(".").pop().toLowerCase();
 }
 
+//форматирует размер файла в килобайтах или мегабайтах
 function formatSize(bytes) {
   if (!bytes) {
     return "";
@@ -490,6 +537,7 @@ function formatSize(bytes) {
   return `${Math.max(1, Math.round(bytes / 1024))} КБ`;
 }
 
+//загружает вложение и создаёт временную ссылку, если её ещё нет
 function ensureBlob(entry) {
   if (entry.url) {
     return Promise.resolve(entry.url);
@@ -533,6 +581,7 @@ function ensureBlob(entry) {
   return entry.loading;
 }
 
+//загружает предпросмотр и обновляет список файлов
 async function loadPreview(entry) {
   const url = await ensureBlob(entry);
 
@@ -541,10 +590,12 @@ async function loadPreview(entry) {
   }
 }
 
+//возвращает только вложения-изображения
 function getImages() {
   return entries.filter((entry) => entry.isImage);
 }
 
+//скачивает выбранное вложение
 async function downloadEntry(entry) {
   if (!entry) {
     return;
@@ -564,6 +615,7 @@ async function downloadEntry(entry) {
   link.remove();
 }
 
+//обновляет ошибку файлов и состояние формы
 function updateFilesState() {
   const hasFiles = entries.length > 0;
   const showEmptyError = submitAttempted && !hasFiles;
@@ -585,6 +637,7 @@ function showValidationErrors() {
   updateFilesState();
 }
 
+//показывает выбранное изображение и информацию о нём
 async function renderViewer() {
   const images = getImages();
   const entry = images[viewerIndex];
@@ -614,12 +667,14 @@ async function renderViewer() {
   viewerNext.hidden = images.length < 2;
 }
 
+//открывает просмотр выбранного изображения
 function openViewer(entry) {
   viewerIndex = getImages().indexOf(entry);
   viewer.classList.add("is-open");
   renderViewer();
 }
 
+//закрывает просмотр изображения
 function closeViewer() {
   viewer.classList.remove("is-open");
   viewerImage.src = "";
@@ -627,6 +682,7 @@ function closeViewer() {
 
 function stepViewer(delta) {
   const total = getImages().length;
+
   if (total < 2) {
     return;
   }
@@ -635,6 +691,7 @@ function stepViewer(delta) {
   renderViewer();
 }
 
+//открывает окно подтверждения удаления файла
 function openDeleteModal(entry) {
   if (isDeletingAttachment || isTicketClosed) {
     return;
@@ -645,6 +702,7 @@ function openDeleteModal(entry) {
   deleteOverlay.classList.add("is-open");
 }
 
+//закрывает окно удаления, если запрос не выполняется
 function closeDeleteModal(force = false) {
   if (isDeletingAttachment && !force) {
     return;
@@ -654,8 +712,10 @@ function closeDeleteModal(force = false) {
   pendingDeleteEntry = null;
 }
 
+//удаляет файл из списка и освобождает временную ссылку
 function removeEntry(entry) {
   const index = entries.indexOf(entry);
+
   if (index === -1) {
     return;
   }
@@ -671,6 +731,7 @@ function removeEntry(entry) {
   updateFilesState();
 }
 
+//подтверждает удаление вложения на сервере
 async function handleDeleteConfirm() {
   if (!pendingDeleteEntry || isDeletingAttachment) {
     return;
@@ -709,6 +770,7 @@ async function handleDeleteConfirm() {
         (response.status === 400 ||
           response.status === 409 ||
           response.status === 422);
+
       const fallback = isLastFileError
         ? LAST_FILE_DELETE_ERROR
         : DELETE_ERROR_TEXT;
@@ -719,6 +781,7 @@ async function handleDeleteConfirm() {
       return;
     }
 
+    //после удаления обновляет список и историю тикета
     closeDeleteModal(true);
     removeEntry(entryToDelete);
     loadHistory();
@@ -732,6 +795,7 @@ async function handleDeleteConfirm() {
   }
 }
 
+//создаёт плитку изображения или текстового файла
 function createTile(entry) {
   const tile = document.createElement("div");
   tile.className = entry.isImage
@@ -743,6 +807,7 @@ function createTile(entry) {
   openButton.className = "ticket-file__open";
   openButton.title = entry.name;
 
+  //для изображения добавляет миниатюру, для другого файла — значок и тип
   if (entry.isImage) {
     if (entry.url) {
       const preview = document.createElement("img");
@@ -763,6 +828,7 @@ function createTile(entry) {
     openButton.append(icon, type);
   }
 
+  //изображение открывает в просмотрщике, другой файл скачивает
   openButton.addEventListener("click", () => {
     if (entry.isImage) {
       openViewer(entry);
@@ -778,6 +844,7 @@ function createTile(entry) {
 
   tile.append(openButton);
 
+  //добавляет кнопку удаления, если тикет не закрыт
   if (!isTicketClosed) {
     const removeIcon = document.createElement("img");
     removeIcon.src = "../assets/icons/close.svg";
@@ -797,6 +864,7 @@ function createTile(entry) {
   return tile;
 }
 
+//перерисовывает плитки всех файлов
 function renderFiles() {
   filesList.querySelectorAll(".ticket-file").forEach((tile) => tile.remove());
 
@@ -805,6 +873,7 @@ function renderFiles() {
   });
 }
 
+//преобразует данные вложения сервера во внутренний объект страницы
 function createAttachmentEntry(attachment) {
   return {
     id: attachment.id,
@@ -818,6 +887,7 @@ function createAttachmentEntry(attachment) {
   };
 }
 
+//проверяет и загружает новые вложения тикета
 async function addFiles(files) {
   if (!ticketId || isUploadingFiles || isTicketClosed) {
     return;
@@ -826,6 +896,7 @@ async function addFiles(files) {
   const validFiles = [];
   const rejected = [];
 
+  //отбирает файлы по формату, размеру и допустимому количеству
   Array.from(files).forEach((file) => {
     const extension = getExtension(file.name);
 
@@ -863,6 +934,7 @@ async function addFiles(files) {
   }
 
   const formData = new FormData();
+
   validFiles.forEach((file) => {
     formData.append("files", file);
   });
@@ -890,6 +962,7 @@ async function addFiles(files) {
       return;
     }
 
+    //добавляет полученные вложения на страницу и обновляет историю
     const added = await response.json();
     const newEntries = Array.isArray(added)
       ? added.map(createAttachmentEntry)
@@ -913,6 +986,7 @@ async function addFiles(files) {
   }
 }
 
+//открывает окно возврата тикета и очищает прежнюю ошибку
 function openReturnModal() {
   if (isReturningTicket || isTicketClosed) {
     return;
@@ -924,16 +998,19 @@ function openReturnModal() {
     false,
     DEFAULT_RETURN_ERROR,
   );
+
   returnOverlay.classList.add("is-open");
   returnReasonInput.focus();
 }
 
+//закрывает окно возврата, если запрос не выполняется
 function closeReturnModal(force = false) {
   if (isReturningTicket && !force) {
     return;
   }
 
   returnOverlay.classList.remove("is-open");
+
   setFieldError(
     returnReasonField,
     returnReasonError,
@@ -942,6 +1019,7 @@ function closeReturnModal(force = false) {
   );
 }
 
+//проверяет причину и отправляет тикет на доработку
 async function handleReturnSubmit() {
   if (!ticketId || isReturningTicket) {
     return;
@@ -1005,6 +1083,7 @@ async function handleReturnSubmit() {
   }
 }
 
+//сохраняет описание, приоритет, дедлайн и ответственного
 async function handleSaveClick() {
   if (
     !ticketId ||
@@ -1021,6 +1100,7 @@ async function handleSaveClick() {
     return;
   }
 
+  //собирает изменяемые поля для сервера
   const payload = {
     description: descriptionInput.value.trim(),
     priority: PRIORITY_API[priorityInput.value] || null,
@@ -1054,6 +1134,7 @@ async function handleSaveClick() {
       return;
     }
 
+    //после сохранения повторно загружает тикет
     ticketBanner.hidden = true;
     await loadTicket();
   } catch (error) {
@@ -1064,6 +1145,7 @@ async function handleSaveClick() {
   }
 }
 
+//подтверждает исправление тикета
 async function handleConfirmClick() {
   if (
     !ticketId ||
@@ -1098,6 +1180,7 @@ async function handleConfirmClick() {
       return;
     }
 
+    //после подтверждения возвращает пользователя к проекту
     succeeded = true;
     window.location.href = getProjectUrl();
   } catch (error) {
@@ -1110,12 +1193,14 @@ async function handleConfirmClick() {
   }
 }
 
+//форматирует ссылку на коммит или Merge Request
 function formatLink(link) {
   try {
     const url = new URL(link);
     const parts = url.pathname.split("/").filter(Boolean);
     const repo = parts.slice(0, 2).join("/");
     const commitIndex = parts.indexOf("commit");
+
     const requestIndex = parts.findIndex(
       (part) => part === "pull" || part === "merge_requests",
     );
@@ -1134,6 +1219,7 @@ function formatLink(link) {
   }
 }
 
+//показывает ссылки исправления со значком стрелки
 function renderLinks(links) {
   linksList.innerHTML = "";
 
@@ -1160,10 +1246,12 @@ function getUserName(user) {
   return `${user.firstName || ""} ${user.lastName || ""}`.trim();
 }
 
+//переводит название статуса для истории изменений
 function translateStatus(name) {
   return BUG_STATUS_VIEW[name] ? BUG_STATUS_VIEW[name].text : name;
 }
 
+//переводит название приоритета для истории изменений
 function translatePriority(name) {
   if (name === "none") {
     return "не задан";
@@ -1172,6 +1260,7 @@ function translatePriority(name) {
   return PRIORITY_VIEW[name] ? PRIORITY_VIEW[name].text : name;
 }
 
+//форматирует дедлайн для истории изменений
 function translateDeadline(value) {
   if (value === "none") {
     return "нет";
@@ -1180,6 +1269,7 @@ function translateDeadline(value) {
   return formatDateTime(value) || value;
 }
 
+//заменяет ID ответственного именем, если оно известно
 function translateAssignee(value) {
   if (value === "none") {
     return "не назначен";
@@ -1192,6 +1282,7 @@ function translateNone(value) {
   return value === "none" ? "нет" : value;
 }
 
+//переводит одну строку подробностей истории
 function translateDetailLine(line) {
   let match = line.match(/^Bug status: (\w+) -> (\w+)\.$/);
 
@@ -1246,6 +1337,7 @@ function translateDetailLine(line) {
   return line;
 }
 
+//переводит подробности события истории
 function translateHistoryDetails(item) {
   if (!item.details) {
     return "";
@@ -1261,6 +1353,7 @@ function translateHistoryDetails(item) {
     .join("; ");
 }
 
+//сортирует события и отображает историю тикета
 function renderHistory(items) {
   historyList.innerHTML = "";
 
@@ -1287,6 +1380,7 @@ function renderHistory(items) {
       currentUserId !== null && item.actorId === currentUserId
         ? "Вы"
         : `${item.actorFirstName || ""} ${item.actorLastName || ""}`.trim();
+
     const action = HISTORY_TEXTS[item.type] || item.type;
     const details = translateHistoryDetails(item);
 
@@ -1301,6 +1395,7 @@ function renderHistory(items) {
   });
 }
 
+//загружает ID текущего пользователя
 async function loadCurrentUser() {
   try {
     const response = await apiFetch("/api/users/me");
@@ -1324,6 +1419,7 @@ async function loadCurrentUser() {
   }
 }
 
+//загружает название проекта для навигационной цепочки
 async function loadProject() {
   if (!projectId) {
     return;
@@ -1402,6 +1498,7 @@ async function loadDevelopers(assignee) {
   }
 }
 
+//загружает и отображает историю изменений тикета
 async function loadHistory() {
   try {
     const response = await apiFetch(
@@ -1427,12 +1524,14 @@ async function loadHistory() {
   }
 }
 
+//заполняет экран данными тикета
 function fillTicket(ticket) {
   const number = `#${ticket.id}`;
   const created = formatDateTime(ticket.createdAt);
   const isAuthor = currentUserId !== null && ticket.authorId === currentUserId;
   const assigneeName = ticket.assignee ? getUserName(ticket.assignee) : "";
   const links = Array.isArray(ticket.links) ? ticket.links : [];
+
   const awaitingReview =
     ticket.bugStatus === "Fixed" && ticket.reviewStatus === "NotFixed";
 
@@ -1442,6 +1541,7 @@ function fillTicket(ticket) {
     developerNames.set(ticket.assignee.id, assigneeName);
   }
 
+  //заполняет заголовки, название, описание и шаги
   document.title = `Тикет ${number} - BugTracker`;
   headerTitle.textContent = `${number} ${ticket.title}`;
   breadcrumbTicket.textContent = `Тикет ${number}`;
@@ -1452,8 +1552,10 @@ function fillTicket(ticket) {
   ticketCreated.textContent = created
     ? `Создан ${created}${isAuthor ? " · вами" : ""}`
     : "";
+
   paramsCreated.textContent = created ? `Тикет создан ${created}` : "";
 
+  //заполняет плашки статусов и приоритета
   setChip(metaBugStatus, ticket.bugStatus, BUG_STATUS_VIEW);
   setChip(metaReviewStatus, ticket.reviewStatus, REVIEW_STATUS_VIEW);
   setChip(metaPriority, ticket.priority, PRIORITY_VIEW);
@@ -1461,32 +1563,30 @@ function fillTicket(ticket) {
   setChip(reviewStatusChip, ticket.reviewStatus, REVIEW_STATUS_VIEW);
 
   const statusBannerText = document.getElementById(
-  "status-banner-text",
-);
+    "status-banner-text",
+  );
 
-    const statusBannerIcon = statusBanner.querySelector(".banner__icon");
+  const statusBannerIcon = statusBanner.querySelector(".banner__icon");
 
-    statusBanner.classList.remove("banner--info");
-    statusBanner.classList.add("banner--warning");
+  statusBanner.classList.remove("banner--info");
+  statusBanner.classList.add("banner--warning");
 
-    if (statusBannerIcon) {
-        statusBannerIcon.src = "../assets/icons/info-warning.svg";
-    }
+  if (statusBannerIcon) {
+    statusBannerIcon.src = "../assets/icons/info-warning.svg";
+  }
 
-   statusBannerTitle.textContent = ticket.bugStatus === "NotFixed"
+  statusBannerTitle.textContent = ticket.bugStatus === "NotFixed"
     ? "Баг не исправлен"
     : assigneeName
       ? `Баг в разработке: ${assigneeName}`
       : "Баг в разработке";
 
+  if (statusBannerText) {
+    statusBannerText.textContent =
+      "Проверка станет доступна, когда разработчик установит статус «Исправлен».";
+  }
 
-
-    if (statusBannerText) {
-        statusBannerText.textContent =
-        "Проверка станет доступна, когда разработчик установит статус «Исправлен».";
-    }
-
-    statusBanner.hidden = false;
+  statusBanner.hidden = false;
 
   saveButton.hidden = isTicketClosed;
 
@@ -1513,6 +1613,7 @@ function fillTicket(ticket) {
     }
   });
 
+  //устанавливает выбранного ответственного
   if (ticket.assignee) {
     setSelectValue(
       assigneeSelect,
@@ -1524,6 +1625,7 @@ function fillTicket(ticket) {
     setSelectValue(assigneeSelect, assigneeInput, "", "Не назначен");
   }
 
+  //устанавливает выбранный приоритет
   if (ticket.priority && PRIORITY_KEYS[ticket.priority]) {
     setSelectValue(
       prioritySelect,
@@ -1537,10 +1639,12 @@ function fillTicket(ticket) {
 
   setDeadline(formatDateTime(ticket.deadline));
 
+  //показывает релиз и ссылки исправления, если они есть
   releaseValue.textContent = ticket.release || "";
   renderLinks(links);
   fixSection.hidden = !ticket.release && links.length === 0;
 
+  //формирует пояснение в окне возврата тикета
   returnSubtitle.textContent = assigneeName
     ? `Тикет ${number} вернётся к ответственному ${assigneeName}, статус бага сменится на «Не исправлен». Ему придёт уведомление.`
     : `Тикет ${number} вернётся к ответственному, статус бага сменится на «Не исправлен». Ему придёт уведомление.`;
@@ -1562,6 +1666,7 @@ function fillTicket(ticket) {
   entries.filter((entry) => entry.isImage).forEach(loadPreview);
 }
 
+//возвращает текст ошибки загрузки по HTTP-статусу
 function readLoadErrorText(status) {
   if (status === 403) {
     return FORBIDDEN_TEXT;
@@ -1574,6 +1679,7 @@ function readLoadErrorText(status) {
   return SERVER_ERROR_TEXT;
 }
 
+//загружает тикет и связанные данные
 async function loadTicket() {
   try {
     const response = await apiFetch(
@@ -1592,26 +1698,31 @@ async function loadTicket() {
 
     const ticket = await response.json();
 
+    //перенаправляет исправленный или закрытый тикет на другой экран
     if (
-        ticket.bugStatus === "Fixed" ||
-        ticket.reviewStatus === "Fixed" ||
-        ticket.closedAt
-        ) {
-        window.location.replace(
-            "tester_ticket_view.html?id=" + encodeURIComponent(ticketId),
-        );
-        return;
+      ticket.bugStatus === "Fixed" ||
+      ticket.reviewStatus === "Fixed" ||
+      ticket.closedAt
+    ) {
+      window.location.replace(
+        "tester_ticket_view.html?id=" + encodeURIComponent(ticketId),
+      );
+      return;
     }
 
-    if (ticket.bugStatus !== "InProgress" && ticket.bugStatus !== "NotFixed") {
-        showLoadError(
+    if (
+      ticket.bugStatus !== "InProgress" &&
+      ticket.bugStatus !== "NotFixed"
+    ) {
+      showLoadError(
         "Тикет больше не находится в разработке. Откройте его из проекта.",
-        );
-    return;
+      );
+      return;
     }
 
     projectId = ticket.projectId;
 
+    //обновляет ссылки возврата к проекту
     if (backLink) {
       backLink.href = getProjectUrl();
     }
@@ -1629,6 +1740,7 @@ async function loadTicket() {
   }
 }
 
+//проверяет наличие ID и запускает загрузку пользователя и тикета
 async function init() {
   if (!ticketId) {
     showLoadError(NO_TICKET_TEXT);
@@ -1642,6 +1754,7 @@ async function init() {
 initNavigation();
 renderFiles();
 updateFilesState();
+
 ticketForm.addEventListener("submit", (event) => event.preventDefault());
 saveButton.addEventListener("click", handleSaveClick);
 
@@ -1657,24 +1770,29 @@ document.addEventListener("click", (event) => {
   }
 });
 
+//загружает выбранные файлы и очищает поле выбора
 fileInput.addEventListener("change", () => {
   addFiles(fileInput.files);
   fileInput.value = "";
 });
 
+//настраивает кнопки просмотра изображений
 viewerClose.addEventListener("click", closeViewer);
 viewerPrev.addEventListener("click", () => stepViewer(-1));
 viewerNext.addEventListener("click", () => stepViewer(1));
+
 viewerDownload.addEventListener("click", () => {
   downloadEntry(getImages()[viewerIndex]);
 });
 
+//закрывает просмотр при нажатии на фон
 viewerStage.addEventListener("click", (event) => {
   if (event.target === viewerStage) {
     closeViewer();
   }
 });
 
+//настраивает открытие и закрытие окна возврата
 if (returnButton) {
   returnButton.addEventListener("click", openReturnModal);
 }
@@ -1689,6 +1807,7 @@ returnOverlay.addEventListener("click", (event) => {
   }
 });
 
+//убирает ошибку причины возврата после ввода текста
 returnReasonInput.addEventListener("input", () => {
   if (returnReasonInput.value.trim() !== "") {
     setFieldError(
@@ -1702,6 +1821,7 @@ returnReasonInput.addEventListener("input", () => {
 
 returnSubmitButton.addEventListener("click", handleReturnSubmit);
 
+//настраивает закрытие окна удаления вложения
 deleteCloseButtons.forEach((button) => {
   button.addEventListener("click", () => closeDeleteModal());
 });
@@ -1714,6 +1834,7 @@ deleteOverlay.addEventListener("click", (event) => {
 
 deleteConfirmButton.addEventListener("click", handleDeleteConfirm);
 
+//управляет окнами и просмотром изображений с клавиатуры
 document.addEventListener("keydown", (event) => {
   if (viewer.classList.contains("is-open")) {
     if (event.key === "Escape") {

@@ -5,6 +5,7 @@ const projectName = document.getElementById("project-name");
 const breadcrumbName = document.getElementById("breadcrumb-name");
 const repositoryLink = document.getElementById("repository-link");
 const projectCheckStatus = document.getElementById("project-check-status");
+
 const markCheckedButton = document.getElementById("mark-checked");
 const createTicketButton = document.getElementById("create-ticket");
 const pageMessage = document.getElementById("page-message");
@@ -22,6 +23,7 @@ const hideClosed = document.getElementById("hide-closed");
 
 const ticketsBody = document.getElementById("tickets-body");
 
+//получает ID проекта из адреса страницы
 const projectIdValue = new URLSearchParams(
   window.location.search,
 ).get("id");
@@ -122,6 +124,7 @@ async function apiRequest(path, options = {}) {
     headers,
   });
 
+  //формирует сообщение при неуспешном ответе
   if (!response.ok) {
     let message = "Не удалось выполнить запрос.";
 
@@ -154,6 +157,7 @@ async function apiRequest(path, options = {}) {
   return response.json();
 }
 
+//обрабатывает ошибки и выводит сообщение
 function handleError(error) {
   if (error.status === 401) {
     clearSession();
@@ -188,6 +192,7 @@ function formatDate(value) {
   }).format(date).replace(",", "");
 }
 
+//загружает имя, почту и инициалы текущего пользователя
 async function loadProfile() {
   try {
     const user = await apiRequest("/api/users/me");
@@ -206,6 +211,7 @@ async function loadProfile() {
   }
 }
 
+//управляет доступностью кнопок проверки проекта и создания тикета
 function updateControls() {
   markCheckedButton.disabled =
     busy || !token || !project || !project.publishedAt || Boolean(project.checkedAt);
@@ -214,6 +220,7 @@ function updateControls() {
     busy || !token || !project || !project.publishedAt;
 }
 
+//заполняет заголовок, ссылку репозитория и статус проверки
 function renderProject() {
   projectName.textContent = project.name;
   breadcrumbName.textContent = project.name;
@@ -233,6 +240,7 @@ function renderProject() {
     repositoryLink.hidden = true;
   }
 
+  //показывает дату проверки или сообщает, что проект не проверен
   if (project.checkedAt) {
     projectCheckStatus.className = "chip chip--success";
 
@@ -259,6 +267,7 @@ function chipClass(value) {
   return classes[value] || "chip--neutral";
 }
 
+//создаёт текстовую ячейку и добавляет её в строку таблицы
 function addTextCell(row, text, className = "") {
   const cell = document.createElement("td");
   cell.textContent = text;
@@ -270,6 +279,7 @@ function addTextCell(row, text, className = "") {
   row.append(cell);
 }
 
+//создаёт ячейку с плашкой
 function addChipCell(row, text, className) {
   const cell = document.createElement("td");
   const chip = document.createElement("span");
@@ -281,6 +291,7 @@ function addChipCell(row, text, className) {
   row.append(cell);
 }
 
+//фильтрует, сортирует и отображает тикеты проекта
 function renderTickets() {
   if (!project) {
     return;
@@ -288,6 +299,7 @@ function renderTickets() {
 
   const search = ticketSearch.value.trim().toLowerCase();
 
+  //проверяет каждый тикет по поиску и выбранным фильтрам
   const filtered = tickets.filter((ticket) => {
     const matchesSearch =
       (ticket.title || "").toLowerCase().includes(search) ||
@@ -313,6 +325,7 @@ function renderTickets() {
     );
   });
 
+  //сортирует тикеты от высокого приоритета к низкому
   filtered.sort((first, second) => {
     const a = priorityValues[first.priority];
     const b = priorityValues[second.priority];
@@ -341,6 +354,7 @@ function renderTickets() {
     return;
   }
 
+  //создаёт строку таблицы для каждого тикета
   filtered.forEach((ticket) => {
     const row = document.createElement("tr");
 
@@ -354,6 +368,7 @@ function renderTickets() {
       ? new Date(ticket.deadline).getTime()
       : NaN;
 
+    //определяет, прошёл ли дедлайн незакрытого тикета
     const overdue =
       Number.isFinite(deadlineTime) &&
       deadlineTime < Date.now() &&
@@ -363,8 +378,10 @@ function renderTickets() {
 
     const titleCell = document.createElement("td");
 
+    //определяет состояние тикета для выбора нужного экрана
     const isInProgress =
-      (ticket.bugStatus === "InProgress" || ticket.bugStatus === "NotFixed") &&
+      (ticket.bugStatus === "InProgress" ||
+        ticket.bugStatus === "NotFixed") &&
       ticket.reviewStatus !== "Fixed";
 
     const isAwaitingReview =
@@ -436,6 +453,7 @@ function renderTickets() {
   });
 }
 
+//загружает проект и его тикеты
 async function loadProject() {
   busy = true;
   updateControls();
@@ -461,6 +479,7 @@ async function loadProject() {
   }
 }
 
+//помечает проект проверенным
 markCheckedButton.addEventListener("click", async () => {
   if (busy || !project || !token || project.checkedAt) {
     return;
@@ -493,6 +512,7 @@ markCheckedButton.addEventListener("click", async () => {
   }
 });
 
+//открывает страницу создания тикета для текущего проекта
 createTicketButton.addEventListener("click", () => {
   if (!project || !token) {
     return;
@@ -502,6 +522,7 @@ createTicketButton.addEventListener("click", () => {
     `ticket-create.html?projectId=${encodeURIComponent(projectId)}`;
 });
 
+//перерисовывает таблицу при изменении поиска или фильтров
 ticketSearch.addEventListener("input", renderTickets);
 statusFilter.addEventListener("change", renderTickets);
 priorityFilter.addEventListener("change", renderTickets);

@@ -87,6 +87,7 @@ function showMessage(message) {
   projectsMessage.textContent = message;
 }
 
+//понятный текст ошибки
 async function readError(response) {
   if (response.status === 401) {
     return "Сессия истекла или недействительна. Войдите повторно.";

@@ -482,7 +482,7 @@ async function publishProject(projectId) {
   }
 }
 
-//управляет полным процессом: проверкой, созданием и при необходимости публикацией
+//управляет полным процессом: проверкой, созданием и при необходимости публикацией 
 async function submitProject(shouldPublish) {
   if (isBusy || !token) {
     return;

@@ -29,7 +29,7 @@
 
   badge.hidden = true;
 
-  //создаёт общий контейнер и помещает в него кнопку уведомлений
+  //создаёт общий контейнер и помещает в него кнопку уведомлений 
   const container = document.createElement("div");
   container.className = "notifications-container";
 

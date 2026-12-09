@@ -64,48 +64,79 @@ const projectId = getProjectId();
 
 const developerSearch = document.getElementById("developer-search");
 const developerOptions = document.getElementById("developer-options");
+
 let selectedDeveloperMap = new Map();
 let developerSearchVersion = 0;
 let developerSearchTimer;
+
 function developerName(user) {
   return [user.firstName, user.lastName].filter(Boolean).join(" ") || `Разработчик #${user.id}`;
 }
+
+//закрывает результаты поиска и делает прежние запросы неактуальными
 function closeDeveloperOptions() {
   developerSearchVersion++;
   clearTimeout(developerSearchTimer);
   developerOptions.replaceChildren();
 }
+
+//ищет разработчиков по тексту в поле поиска
 async function searchDevelopers() {
   if (!canChooseDevelopers()) return;
+
   const version = ++developerSearchVersion;
-  const query = new URLSearchParams({ q: developerSearch.value.trim() });
+  const query = new URLSearchParams({
+    q: developerSearch.value.trim(),
+  });
+
   try {
     const users = await apiRequest(`/api/users?${query}`);
-    if (version !== developerSearchVersion || !canChooseDevelopers() || document.activeElement !== developerSearch) return;
-    if (!Array.isArray(users)) throw new Error("Некорректный ответ поиска разработчиков.");
+
+    if (
+      version !== developerSearchVersion ||
+      !canChooseDevelopers() ||
+      document.activeElement !== developerSearch
+    ) {
+      return;
+    }
+
+    if (!Array.isArray(users)) {
+      throw new Error("Некорректный ответ поиска разработчиков.");
+    }
+
     developerOptions.replaceChildren();
+
     if (!users.length) {
       const item = document.createElement("div");
       item.className = "developer-option";
       item.textContent = "Разработчики не найдены";
       developerOptions.append(item);
     }
+
     for (const user of users) {
       const id = Number(user.id);
+
       if (!Number.isSafeInteger(id) || id <= 0) continue;
+
       const label = document.createElement("label");
       label.className = "developer-option";
+
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = selectedDeveloperMap.has(id);
+
       checkbox.disabled = id === getAuthorId();
+
       checkbox.addEventListener("change", () => {
         if (!canChooseDevelopers()) return;
+
         if (checkbox.checked) selectedDeveloperMap.set(id, user);
         else if (id !== getAuthorId()) selectedDeveloperMap.delete(id);
+
         onDevelopersChanged();
         renderSelectedDevelopers();
       });
+
       const developerText = user.email
         ? `${developerName(user)} · ${user.email}`
         : developerName(user);
@@ -114,6 +145,7 @@ async function searchDevelopers() {
         checkbox,
         document.createTextNode(` ${developerText}`),
       );
+
       developerOptions.append(label);
     }
   } catch (error) {
@@ -123,60 +155,117 @@ async function searchDevelopers() {
     }
   }
 }
+
 developerSearch.addEventListener("focus", searchDevelopers);
+
 developerSearch.addEventListener("input", () => {
   developerSearchVersion++;
   clearTimeout(developerSearchTimer);
   developerSearchTimer = setTimeout(searchDevelopers, 250);
 });
+
 document.addEventListener("click", (event) => {
   if (!event.target.closest(".developer-picker")) closeDeveloperOptions();
 });
 
+//признаки загрузки и изменения состава разработчиков
 let developersLoaded = false;
 let developersChanged = false;
-function getAuthorId() { return project?.authorId; }
-function canChooseDevelopers() { return developersLoaded && !isBusy && canEditProject(); }
+
+function getAuthorId() {
+  return project?.authorId;
+}
+
+function canChooseDevelopers() {
+  return developersLoaded && !isBusy && canEditProject();
+}
+
 function onDevelopersChanged() {
   const savedIds = new Set(project?.developerIds || []);
   const selectedIds = Array.from(selectedDeveloperMap.keys());
-  developersChanged = selectedIds.length !== savedIds.size ||
+
+  developersChanged =
+    selectedIds.length !== savedIds.size ||
     selectedIds.some((id) => !savedIds.has(id));
+
   updateControls();
 }
+
+//отображает выбранных разработчиков в виде плашек
 function renderSelectedDevelopers() {
   developerList.replaceChildren();
+
   for (const [id, user] of selectedDeveloperMap) {
-    const chip = document.createElement("span"); chip.className = "developer-chip";
-    const suffix = id === currentUserId ? " (вы)" : id === getAuthorId() ? " · автор" : "";
+    const chip = document.createElement("span");
+    chip.className = "developer-chip";
+
+    const suffix =
+      id === currentUserId
+        ? " (вы)"
+        : id === getAuthorId()
+          ? " · автор"
+          : "";
+
     chip.append(document.createTextNode(developerName(user) + suffix));
+
     if (id !== getAuthorId() && canChooseDevelopers()) {
-      const button = document.createElement("button"); button.type = "button"; button.className = "developer-chip__remove"; button.textContent = "×";
-      button.setAttribute("aria-label", `Удалить ${developerName(user)}`);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "developer-chip__remove";
+      button.textContent = "×";
+
+      button.setAttribute(
+        "aria-label",
+        `Удалить ${developerName(user)}`,
+      );
+
       button.addEventListener("click", () => {
         if (!canChooseDevelopers()) return;
+
         selectedDeveloperMap.delete(id);
         closeDeveloperOptions();
         onDevelopersChanged();
       });
+
       chip.append(button);
     }
+
     developerList.append(chip);
   }
 }
+
+//загружает сведения об участниках проекта
 async function loadProjectDevelopers() {
   developersLoaded = false;
-  const ids = Array.isArray(project.developerIds) ? project.developerIds : [];
-  const users = await apiRequest(`/api/projects/${projectId}/developers`);
-  if (!Array.isArray(users)) throw new Error("Не удалось загрузить участников проекта.");
-  const byId = new Map(users.map(user => [Number(user.id), user]));
-  selectedDeveloperMap = new Map(ids.map(id => [id, byId.get(id) || {id}]));
-  developersChanged = false; developersLoaded = true;
-  updateControls(); renderSelectedDevelopers();
+
+  const ids = Array.isArray(project.developerIds)
+    ? project.developerIds
+    : [];
+
+  const users = await apiRequest(
+    `/api/projects/${projectId}/developers`,
+  );
+
+  if (!Array.isArray(users)) {
+    throw new Error("Не удалось загрузить участников проекта.");
+  }
+
+  const byId = new Map(
+    users.map(user => [Number(user.id), user]),
+  );
+
+  selectedDeveloperMap = new Map(
+    ids.map(id => [id, byId.get(id) || { id }]),
+  );
+
+  developersChanged = false;
+  developersLoaded = true;
+
+  updateControls();
+  renderSelectedDevelopers();
 }
 
-
-
+//получает и проверяет ID проекта из адреса страницы
 function getProjectId() {
   const value = new URLSearchParams(window.location.search).get("id");
 
@@ -217,6 +306,7 @@ function readJwtPayload(jwt) {
   }
 }
 
+//получает ID и роль пользователя из токена
 function initializeIdentity() {
   if (!token) {
     return false;
@@ -245,6 +335,7 @@ function initializeIdentity() {
   return true;
 }
 
+//показывает текущую роль в боковой панели
 function renderProfile() {
   profileRole.textContent =
     currentRole === "Developer"
@@ -348,7 +439,6 @@ function handleRequestError(error) {
       "Сессия недействительна или истекла. Войдите повторно.",
     );
 
-
     clearSession();
     updateControls();
     changeRoleLink.hidden = true;
@@ -389,6 +479,7 @@ changeRoleLink.addEventListener("click", async (event) => {
     if (!response.token || !response.role) {
       throw new Error("Сервер вернул некорректный ответ.");
     }
+
     localStorage.setItem(TOKEN_KEY, response.token);
     localStorage.setItem(ROLE_KEY, response.role);
 
@@ -416,9 +507,9 @@ changeRoleLink.addEventListener("click", async (event) => {
     showMessage("Роль изменена.");
   } catch (error) {
     if (error.status === 403 && token) {
-
       const payload = readJwtPayload(token);
 
+      // Если роль уже сменилась, но проект новой роли недоступен
       if (payload && payload.role === targetRole) {
         project = null;
         tickets = [];
@@ -448,7 +539,6 @@ changeRoleLink.addEventListener("click", async (event) => {
     updateControls();
   }
 });
-
 
 function formatDate(value, includeTime = false) {
   if (!value) {
@@ -491,6 +581,7 @@ function canEditProject() {
   );
 }
 
+//проверяет, может ли пользователь опубликовать проект
 function canPublishProject() {
   return Boolean(
     token &&
@@ -501,20 +592,26 @@ function canPublishProject() {
   );
 }
 
+//проверяет, изменились ли название или состав разработчиков
 function hasProjectChanges() {
   return Boolean(project) && (
     projectNameInput.value.trim() !== project.name || developersChanged
   );
 }
 
+//обновляет доступность полей и кнопок
 function updateControls() {
   const canEdit = canEditProject();
 
   projectNameInput.disabled = isBusy || !canEdit;
   saveButton.disabled = isBusy || !canEdit || !hasProjectChanges();
   publishButton.disabled = isBusy || !canPublishProject();
-  developerSearch.disabled = isBusy || !developersLoaded || !canEditProject();
+
+  developerSearch.disabled =
+    isBusy || !developersLoaded || !canEditProject();
+
   if (developerSearch.disabled) closeDeveloperOptions();
+
   renderSelectedDevelopers();
 
   if (project && project.publishedAt) {
@@ -524,6 +621,7 @@ function updateControls() {
   }
 }
 
+//заполняет страницу данными проекта
 function renderProject() {
   document.title = `${project.name} — BugTracker`;
 
@@ -548,6 +646,7 @@ function renderProject() {
     repositoryLink.hidden = true;
   }
 
+  //показывает дату и плашку публикации либо черновика
   if (project.publishedAt) {
     projectDate.textContent =
       `Опубликован ${formatDate(project.publishedAt)}`;
@@ -567,8 +666,11 @@ function renderProject() {
   updateControls();
 }
 
-function renderDevelopers() { renderSelectedDevelopers(); }
+function renderDevelopers() {
+  renderSelectedDevelopers();
+}
 
+//загружает проект, его тикеты и участников
 async function loadProject() {
   isBusy = true;
   updateControls();
@@ -584,8 +686,14 @@ async function loadProject() {
       : [];
 
     renderProject();
-    try { await loadProjectDevelopers(); clearMessage(); }
-    catch (error) { developersLoaded = false; showMessage("Не удалось загрузить участников. Обновите страницу."); }
+
+    try {
+      await loadProjectDevelopers();
+      clearMessage();
+    } catch (error) {
+      developersLoaded = false;
+      showMessage("Не удалось загрузить участников. Обновите страницу.");
+    }
   } catch (error) {
     projectTitle.textContent = "Не удалось загрузить проект";
     breadcrumbProjectName.textContent = "Проект";
@@ -628,13 +736,16 @@ projectForm.addEventListener("submit", async (event) => {
   showMessage("Сохранение…");
 
   try {
+
     const updatedProject = await apiRequest(
       `/api/projects/${projectId}`,
       {
         method: "PATCH",
         body: JSON.stringify({
           name,
-          ...(developersLoaded && developersChanged ? { developerIds: Array.from(selectedDeveloperMap.keys()) } : {}),
+          ...(developersLoaded && developersChanged
+            ? { developerIds: Array.from(selectedDeveloperMap.keys()) }
+            : {}),
         }),
       },
     );
@@ -660,7 +771,10 @@ publishButton.addEventListener("click", async () => {
     return;
   }
 
-  if (developersChanged) { showMessage("Сначала сохраните изменения участников."); return; }
+  if (developersChanged) {
+    showMessage("Сначала сохраните изменения участников.");
+    return;
+  }
 
   if (projectNameInput.value.trim() !== project.name) {
     showMessage(
@@ -674,6 +788,7 @@ publishButton.addEventListener("click", async () => {
   showMessage("Публикация…");
 
   try {
+    //отправляет запрос на публикацию
     const publishedProject = await apiRequest(
       `/api/projects/${projectId}/publish`,
       {
@@ -689,6 +804,7 @@ publishButton.addEventListener("click", async () => {
     renderProject();
 
     try {
+      //повторно загружает проект и тикеты после публикации
       const refreshedProject = await apiRequest(
         `/api/projects/${projectId}`,
       );
@@ -718,7 +834,6 @@ publishButton.addEventListener("click", async () => {
   }
 });
 
-
 function chipClass(value) {
   const classes = {
     Исправлен: "chip--success",
@@ -738,6 +853,7 @@ function verificationChipClass(value) {
     : "chip--outline";
 }
 
+//создаёт плашку с заданным текстом и классом
 function createChip(text, className) {
   const chip = document.createElement("span");
 
@@ -747,6 +863,7 @@ function createChip(text, className) {
   return chip;
 }
 
+//создаёт текстовую ячейку и добавляет её в строку таблицы
 function addTextCell(row, text, className = "") {
   const cell = document.createElement("td");
 
@@ -759,6 +876,7 @@ function addTextCell(row, text, className = "") {
   row.append(cell);
 }
 
+//создаёт ячейку с плашкой и добавляет её в строку
 function addChipCell(row, text, className) {
   const cell = document.createElement("td");
 
@@ -766,11 +884,13 @@ function addChipCell(row, text, className) {
   row.append(cell);
 }
 
+//фильтрует, сортирует и отображает тикеты проекта
 function renderTickets() {
   const search = ticketSearch.value.trim().toLowerCase();
   const selectedStatus = statusFilter.value;
   const selectedPriority = priorityFilter.value;
 
+  //проверяет каждый тикет по поиску и выбранным фильтрам
   const filteredTickets = tickets.filter((ticket) => {
     const bugStatus =
       bugStatusLabels[ticket.bugStatus] ||
@@ -817,6 +937,7 @@ function renderTickets() {
     Low: 1,
   };
 
+  //сортирует тикеты по убыванию приоритета.
   filteredTickets.sort((first, second) => {
     const firstValue = priorityValues[first.priority];
     const secondValue = priorityValues[second.priority];
@@ -859,6 +980,7 @@ function renderTickets() {
     return;
   }
 
+  //создаёт строку таблицы для каждого подходящего тикета
   filteredTickets.forEach((ticket) => {
     const row = document.createElement("tr");
 
@@ -901,56 +1023,57 @@ function renderTickets() {
       "data-table__number",
     );
 
-  const titleCell = document.createElement("td");
+    const titleCell = document.createElement("td");
 
-  const isMyTicket =
-    ticket.assignee?.id === currentUserId;
+    const isMyTicket =
+      ticket.assignee?.id === currentUserId;
 
-  const isClosed =
-    ticket.reviewStatus === "Fixed";
+    const isClosed =
+      ticket.reviewStatus === "Fixed";
 
-  const canTake =
-    ticket.bugStatus === "NotFixed" &&
-    ticket.reviewStatus !== "Fixed" &&
-    (!ticket.assignee || isMyTicket);
+    const canTake =
+      ticket.bugStatus === "NotFixed" &&
+      ticket.reviewStatus !== "Fixed" &&
+      (!ticket.assignee || isMyTicket);
 
-  const isMyInProgress =
-    isMyTicket &&
-    ticket.bugStatus === "InProgress" &&
-    ticket.reviewStatus !== "Fixed";
+    const isMyInProgress =
+      isMyTicket &&
+      ticket.bugStatus === "InProgress" &&
+      ticket.reviewStatus !== "Fixed";
 
-  const isMyPendingReview =
-    isMyTicket &&
-    ticket.bugStatus === "Fixed" &&
-    ticket.reviewStatus === "NotFixed";
+    const isMyPendingReview =
+      isMyTicket &&
+      ticket.bugStatus === "Fixed" &&
+      ticket.reviewStatus === "NotFixed";
 
-  if (
-    isClosed ||
-    canTake ||
-    isMyInProgress ||
-    isMyPendingReview
-  ) {
-    const link = document.createElement("a");
+    if (
+      isClosed ||
+      canTake ||
+      isMyInProgress ||
+      isMyPendingReview
+    ) {
+      const link = document.createElement("a");
 
-    link.className = "data-table__link";
-    link.textContent = ticket.title || "Без названия";
+      link.className = "data-table__link";
+      link.textContent = ticket.title || "Без названия";
 
-    const page = isClosed
-      ? "ticket_closed.html"
-      : canTake
-        ? "ticket_view_noInCharge.html"
-        : isMyPendingReview
-          ? "ticket_pending_review.html"
-          : "ticket_in_progress.html";
+      //выбирает страницу по состоянию тикета
+      const page = isClosed
+        ? "ticket_closed.html"
+        : canTake
+          ? "ticket_view_noInCharge.html"
+          : isMyPendingReview
+            ? "ticket_pending_review.html"
+            : "ticket_in_progress.html";
 
-    link.href = `${page}?id=${encodeURIComponent(ticket.id)}`;
+      link.href = `${page}?id=${encodeURIComponent(ticket.id)}`;
 
-    titleCell.append(link);
-  } else {
-    titleCell.textContent = ticket.title || "Без названия";
-  }
+      titleCell.append(link);
+    } else {
+      titleCell.textContent = ticket.title || "Без названия";
+    }
 
-  row.append(titleCell);
+    row.append(titleCell);
 
     addChipCell(
       row,
@@ -986,6 +1109,7 @@ function renderTickets() {
   });
 }
 
+//перерисовывает таблицу при изменении поиска или фильтров
 ticketSearch.addEventListener("input", renderTickets);
 statusFilter.addEventListener("change", renderTickets);
 priorityFilter.addEventListener("change", renderTickets);

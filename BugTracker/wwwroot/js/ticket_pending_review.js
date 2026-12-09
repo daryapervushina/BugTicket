@@ -15,6 +15,7 @@
     return;
   }
 
+  //создаёт скрытую информационную плашку
   const banner = document.createElement("section");
 
   banner.className = "info-banner";
@@ -63,6 +64,7 @@
     notFixedOption.remove();
   }
 
+  //определяет по тексту плашек, ожидает ли тикет проверки
   function updatePendingState() {
     const bugStatus = headerStatus.textContent.trim();
     const reviewStatus = headerReview.textContent.trim();
