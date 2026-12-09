@@ -40,6 +40,9 @@ var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+
     await scope.ServiceProvider.GetRequiredService<IDbSeeder>().EnsureAdminAsync();
 }
 
